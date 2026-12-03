@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the specific archived release."
+type: software
+title: "Istoria Board Game"
+authors:
+  - family-names: "Tzortzakakis"
+    given-names: "Ioannis"
+abstract: "Digital educational history board game."
+repository-code: "https://github.com/itzortzak/istoria-boardgame"
+keywords:
+  - "history education"
+  - "game-based learning"
