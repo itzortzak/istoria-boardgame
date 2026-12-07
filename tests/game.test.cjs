@@ -163,3 +163,38 @@ test('classroom preferences and paused timer restore safely',async()=>{
   assert.equal(g.run('state.pendingCard.pausedRemaining'),null);
   assert.ok(g.run('state.pendingCard.deadline>Date.now()'));
 });
+
+test('scored attempts persist, aggregate and do not duplicate',async()=>{
+  let g=await boot();
+  g.run('rollDie(); state.pendingCard.answerShown=true; applyResult(false); applyResult(false)');
+  assert.equal(g.run('state.attempts.length'),1);
+  assert.equal(g.run('reportData().summary.percent'),0);
+  assert.equal(g.run('outstandingMistakes().length'),1);
+  const code=g.run('state.pendingCard.code');
+  g=await boot({saved:g.stored()});
+  assert.equal(g.run('state.attempts.length'),1);
+  g.run('endTurn(); rollDie(); state.pendingCard.answerShown=true; applyResult(true)');
+  assert.equal(g.run('reportData().summary.percent'),50);
+  assert.equal(g.run('reportData(state.players[0].id).summary.percent'),0);
+  assert.equal(g.run('reportData(state.players[1].id).summary.percent'),100);
+  assert.equal(g.run('reportData().chapters.reduce((n,r)=>n+r.total,0)'),2);
+  assert.equal(g.run('reportData().types.reduce((n,r)=>n+r.total,0)'),2);
+  g.run('closeCardView(); startReview(); revealReview()');
+  assert.equal(g.get('reviewDialog').open,true);
+  assert.equal(g.run('state.attempts.length'),2);
+  assert.equal(g.run('state.players[0].score'),0);
+  g.run('state.attempts.push({playerId:state.players[0].id,code:'+JSON.stringify(code)+',correct:true})');
+  assert.equal(g.run('outstandingMistakes().length'),0);
+  g.run('newGame(false)');
+  assert.equal(g.run('state.attempts.length'),0);
+  assert.equal(g.run('reportData().summary.percent'),null);
+});
+test('CSV escapes formula-like team names and quotes',async()=>{
+  const g=await boot();
+  g.run('byId("teamName0").value="=1+1"; applyTeams(); rollDie(); state.pendingCard.answerShown=true; applyResult(true)');
+  const csv=g.run('makeStatsCSV()');
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.ok(csv.includes('"\'=1+1"'));
+  assert.equal(g.run('csvCell(\'α"β\')'),'"α""β"');
+  assert.ok(csv.includes('"100%"'));
+});
