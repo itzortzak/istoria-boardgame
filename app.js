@@ -44,6 +44,8 @@ let activeCardSession = null;
 let ready = false;
 let storageWarning = false;
 let timerHandle = null;
+let classroomView = false;
+let largeText = false;
 
 function byId(id) { return document.getElementById(id); }
 
@@ -125,7 +127,7 @@ function save() {
     chapter: byId("chapterFilter").value,
     type: byId("typeFilter").value,
     mode: byId("mode").value,
-    chapters: checkedChapters()
+    chapters: checkedChapters(), classroomView, largeText
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -148,7 +150,7 @@ function load() {
       const f = FIGURES.find(f => f.id === p?.id);
       if (!f || seen.has(f.id) || !Number.isInteger(p.pos) || p.pos < 0 || p.pos >= SQUARES.length || !Number.isSafeInteger(p.score) || p.score < 0) throw Error("Invalid player");
       seen.add(f.id);
-      return {...f, short: playerShort(f), pos: p.pos, score: p.score};
+      return {...f, short: playerShort(f), teamName: cleanTeamName(p.teamName), pos: p.pos, score: p.score};
     });
     if (!Number.isInteger(saved.turn) || saved.turn < 0 || saved.turn >= players.length) throw Error("Invalid turn");
     const rolled = saved.rolled === true;
@@ -160,7 +162,8 @@ function load() {
       reviewMode: pending.reviewMode === true,
       answerShown: pending.answerShown === true || pending.resolved === true,
       resolved: pending.resolved === true,
-      deadline: Number.isSafeInteger(pending.deadline) && pending.deadline > 0 ? pending.deadline : null
+      deadline: Number.isSafeInteger(pending.deadline) && pending.deadline > 0 ? pending.deadline : null,
+      pausedRemaining: Number.isSafeInteger(pending.pausedRemaining) && pending.pausedRemaining > 0 && pending.pausedRemaining <= 60000 ? pending.pausedRemaining : null
     } : null;
     state = {
       players, turn: saved.turn, rolled,
@@ -185,6 +188,10 @@ function load() {
 function restoreSettings() {
   byId("playersCount").value = String(state.players.length);
   const settings = state.settings || {};
+  classroomView = settings.classroomView === true;
+  largeText = settings.largeText === true;
+  syncView();
+  syncTeamInputs();
   byId("gameFormat").value = state.format;
   byId("roundLimit").value = String(state.roundLimit);
   byId("timerSeconds").value = String(state.timerSeconds);
@@ -193,6 +200,65 @@ function restoreSettings() {
     const select = byId(id);
     if ([...select.options].some(option => option.value === value)) select.value = value;
   }
+}
+function cleanTeamName(value) {
+  return typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g," ").trim().replace(/\s+/g," ").slice(0,40) : "";
+}
+function playerName(p) { return p.teamName || p.name; }
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function syncTeamInputs() {
+  for(let i=0;i<FIGURES.length;i++){
+    const p=state.players[i];
+    byId("teamRow"+i).hidden=!p;
+    byId("teamName"+i).value=p?.teamName || "";
+    byId("teamName"+i).placeholder=p?.name || "Ιστορική μορφή";
+  }
+}
+function applyTeams() {
+  if(!ready || !state.players.length) return;
+  const labels=state.players.map((p,i)=>cleanTeamName(byId("teamName"+i).value));
+  const names=state.players.map((p,i)=>(labels[i]||p.name).normalize("NFC").toLocaleLowerCase("el"));
+  if(new Set(names).size!==names.length){byId("teamStatus").textContent="Χρησιμοποιήστε διαφορετικό όνομα για κάθε ομάδα.";return;}
+  state.players.forEach((p,i)=>{p.teamName=labels[i]});
+  syncTeamInputs();
+  save(); setTurnUI();
+  byId("teamStatus").textContent="Τα ονόματα ενημερώθηκαν.";
+}
+function syncView() {
+  document.body.classList.toggle("teacherView",classroomView);
+  byId("cardDialog").classList.toggle("largeText",largeText);
+  byId("teacherMode").setAttribute("aria-pressed",String(classroomView));
+  byId("teacherMode").textContent=classroomView?"Κανονική προβολή":"Προβολή τάξης";
+  byId("textSize").setAttribute("aria-pressed",String(largeText));
+  byId("textSize").textContent=largeText?"Κανονικό κείμενο":"Μεγάλο κείμενο";
+  byId("classScore").hidden=!classroomView;
+}
+function renderClassScore() {
+  const box=byId("classScore");
+  box.innerHTML="";
+  if(!classroomView) return;
+  state.players.forEach((p,i)=>{
+    const tile=document.createElement("div");
+    tile.className="scoreTile"+(!state.finished&&i===state.turn?" active":"");
+    const name=document.createElement("span"); name.textContent=playerName(p)+(!state.finished&&i===state.turn?" · Σειρά":"");
+    const score=document.createElement("b"); score.textContent=String(p.score)+" π.";
+    tile.appendChild(name); tile.appendChild(score); box.appendChild(tile);
+  });
+}
+function syncFullscreen() {
+  const active=!!document.fullscreenElement;
+  byId("fullscreen").setAttribute("aria-pressed",String(active));
+  byId("fullscreen").textContent=active?"Έξοδος πλήρους οθόνης":"Πλήρης οθόνη";
+}
+async function toggleFullscreen() {
+  try {
+    if(document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+    else if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    else throw Error("unsupported");
+    syncFullscreen();
+  } catch(e) {byId("viewStatus").textContent="Η πλήρης οθόνη δεν υποστηρίζεται εδώ. Χρησιμοποιήστε την προβολή τάξης.";}
 }
 function playerShort(f) {
   const shortMap = {"Βενιζέλος":"Β","Μπίσμαρκ":"Μπ","Ουίλσον":"Ο","Ρούζβελτ":"Ρ","Μουσολίνι":"Μ","Γκορμπατσόφ":"Γ"};
@@ -245,7 +311,7 @@ function renderTokens() {
     t.style.borderColor = p.color;
     t.style.borderWidth = "3px";
     t.textContent = p.short;
-    t.title = `${p.name} (πόντοι: ${p.score})`;
+    t.title = `${playerName(p)} (πόντοι: ${p.score})`;
     wrap.appendChild(t);
   });
 }
@@ -259,8 +325,8 @@ function renderPlayers() {
     div.innerHTML = `
       <div class="avatar" style="border:3px solid ${p.color}">${p.short}</div>
       <div>
-        <div class="name">${p.name}${idx === state.turn ? " · Σειρά" : ""}</div>
-        <div class="era">${p.era}</div>
+        <div class="name">${escapeHTML(playerName(p))}${idx === state.turn ? " · Σειρά" : ""}</div>
+        <div class="era">${p.teamName ? p.name+" · " : ""}${p.era}</div>
       </div>
       <div class="score">
         <div><b>${p.score}</b> πόντοι</div>
@@ -336,7 +402,11 @@ function stopTimer() {
 }
 function updateCardTimer() {
   const el=byId("cardTimer"), pending=state.pendingCard;
-  el.hidden = !pending?.deadline;
+  const pause=byId("pauseTimer");
+  pause.hidden=!(pending?.deadline || pending?.pausedRemaining) || !!pending?.answerShown || !!pending?.resolved;
+  pause.textContent=pending?.pausedRemaining?"Συνέχεια χρόνου":"Παύση χρόνου";
+  el.hidden = !(pending?.deadline || pending?.pausedRemaining);
+  if(pending?.pausedRemaining && !pending.answerShown && !pending.resolved){el.textContent="Παύση · "+Math.ceil(pending.pausedRemaining/1000)+" δευτ.";el.classList.toggle("expired",false);stopTimer();return;}
   if (!pending?.deadline) { stopTimer(); return; }
   if (pending.answerShown || pending.resolved) {
     el.textContent="Χρονόμετρο: ολοκληρώθηκε";
@@ -345,7 +415,20 @@ function updateCardTimer() {
   const seconds=Math.max(0,Math.ceil((pending.deadline-Date.now())/1000));
   el.textContent=seconds ? "Χρόνος απάντησης: "+seconds+" δευτ." : "Ο χρόνος έληξε — ο συντονιστής αποφασίζει.";
   el.classList.toggle("expired",seconds===0);
-  if (!seconds) stopTimer();
+  if (!seconds) { stopTimer(); pause.hidden=true; }
+}
+function toggleTimerPause() {
+  const p=state.pendingCard;
+  if(!p||p.resolved||p.answerShown) return;
+  if(p.pausedRemaining){
+    p.deadline=Date.now()+p.pausedRemaining;
+    p.pausedRemaining=null;
+    stopTimer(); timerHandle=setInterval(updateCardTimer,250);
+  } else if(p.deadline>Date.now()){
+    p.pausedRemaining=Math.max(1,p.deadline-Date.now());
+    p.deadline=null; stopTimer();
+  } else return;
+  save(); updateCardTimer();
 }
 function renderGameFormat() {
   const quiz=state.format==="quiz";
@@ -360,7 +443,7 @@ function renderGameFormat() {
   byId("gameResults").hidden=!state.finished;
   if(state.finished){
     const ranked=state.players.slice().sort((a,b)=>b.score-a.score);
-    byId("ranking").textContent=ranked.map((p,i)=>`${ranked.findIndex(x=>x.score===p.score)+1}. ${p.name} — ${p.score} πόντοι`).join("\n");
+    byId("ranking").textContent=ranked.map((p,i)=>`${ranked.findIndex(x=>x.score===p.score)+1}. ${playerName(p)} — ${p.score} πόντοι`).join("\n");
   } else byId("ranking").textContent="";
 }
 
@@ -372,11 +455,13 @@ function setTurnUI() {
   const pendingUnresolved = !!(state.pendingCard && !state.pendingCard.resolved);
 
   renderGameFormat();
-  byId("turnPill").textContent = state.finished ? "Τέλος παρτίδας" : p ? `Σειρά: ${p.name}` : "Σειρά: —";
+  byId("turnPill").textContent = state.finished ? "Τέλος παρτίδας" : p ? `Σειρά: ${playerName(p)}` : "Σειρά: —";
   byId("dieValue").textContent = state.die ?? "—";
   byId("usedCount").textContent = String(usedCount);
   byId("totalCount").textContent = String(counterPool.length || 0);
 
+  byId("applyTeams").disabled = !ready || !state.players.length;
+  renderClassScore();
   byId("newGame").disabled = !ready;
   byId("resetPos").disabled = !ready;
   byId("roll").disabled = !ready || state.finished || !p || state.rolled || !CARDS.length || !counterPool.length;
@@ -392,7 +477,9 @@ function newGame(ask = true) {
   const count = Math.max(1, Math.min(FIGURES.length, parseInt(byId("playersCount").value, 10) || 5));
   if (byId("cardDialog").open) byId("cardDialog").close();
   byId("log").textContent = "";
-  state.players = FIGURES.slice(0, count).map(f => ({...f, short: playerShort(f), pos:0, score:0}));
+  const previous=state.players;
+  state.players = FIGURES.slice(0, count).map((f,i) => ({...f, short: playerShort(f), teamName: previous[i]?.teamName || "", pos:0, score:0}));
+  syncTeamInputs();
   state.format = byId("gameFormat").value === "quiz" ? "quiz" : "board";
   state.roundLimit = [3,5,10].includes(Number(byId("roundLimit").value)) ? Number(byId("roundLimit").value) : 0;
   state.timerSeconds = [20,30,60].includes(Number(byId("timerSeconds").value)) ? Number(byId("timerSeconds").value) : 0;
@@ -545,7 +632,8 @@ function beginPendingCard(card, chapter, squareKind) {
     reviewMode: !chapter,
     answerShown: false,
     resolved: false,
-    deadline: state.timerSeconds ? Date.now()+state.timerSeconds*1000 : null
+    deadline: state.timerSeconds ? Date.now()+state.timerSeconds*1000 : null,
+    pausedRemaining: null
   };
   save();
   renderPendingCard(card);
@@ -581,10 +669,10 @@ function applyResult(isCorrect) {
 
   if (isCorrect) {
     p.score += 1;
-    log(`<b>${p.name}</b>: <span style="color:var(--good); font-weight:900;">Σωστό</span> (+1).`);
+    log(`<b>${escapeHTML(playerName(p))}</b>: <span style="color:var(--good); font-weight:900;">Σωστό</span> (+1).`);
   } else {
     p.score = Math.max(0, p.score - 1);
-    log(`<b>${p.name}</b>: <span style="color:var(--bad); font-weight:900;">Λάθος</span> (-1).`);
+    log(`<b>${escapeHTML(playerName(p))}</b>: <span style="color:var(--bad); font-weight:900;">Λάθος</span> (-1).`);
   }
 
   state.pendingCard.resolved = true;
@@ -626,7 +714,7 @@ function rollDie() {
 
   const sq = SQUARES[p.pos];
   const sqLabel = sq.chapter ? (CHAPTER_LABEL[sq.chapter] || sq.chapter) : "Μικτή επανάληψη";
-  log(`<b>${p.name}</b> έριξε <b>${die}</b> και πήγε από #${from} → #${p.pos} (${sqLabel}).`);
+  log(`<b>${escapeHTML(playerName(p))}</b> έριξε <b>${die}</b> και πήγε από #${from} → #${p.pos} (${sqLabel}).`);
 
   if (sq.kind === "question") openCard(sq.chapter, sq.chapter ? "Ερώτηση" : "Μικτή επανάληψη");
   if (sq.kind === "event") openCard(sq.chapter, sq.chapter ? "Γεγονός" : "Μικτή επανάληψη");
@@ -636,6 +724,7 @@ function rollDie() {
 byId("showAnswer").addEventListener("click", () => {
   if (!state.pendingCard || state.pendingCard.resolved) return;
   state.pendingCard.answerShown = true;
+  state.pendingCard.pausedRemaining = null;
   updateCardTimer();
   save();
   byId("cardA").classList.add("show");
@@ -653,6 +742,12 @@ byId("closeCard").addEventListener("click", closeCardView);
 byId("markCorrect").addEventListener("click", () => applyResult(true));
 byId("markWrong").addEventListener("click", () => applyResult(false));
 
+byId("teacherMode").addEventListener("click",()=>{classroomView=!classroomView;syncView();renderClassScore();if(ready)save();});
+byId("textSize").addEventListener("click",()=>{largeText=!largeText;syncView();if(ready)save();});
+byId("fullscreen").addEventListener("click",toggleFullscreen);
+document.addEventListener("fullscreenchange",syncFullscreen);
+byId("applyTeams").addEventListener("click",applyTeams);
+byId("pauseTimer").addEventListener("click",toggleTimerPause);
 byId("newGame").addEventListener("click", () => newGame());
 byId("resetPos").addEventListener("click", resetPositions);
 byId("roll").addEventListener("click", rollDie);
@@ -666,6 +761,9 @@ for (const id of ["chapterFilter", "typeFilter", "mode", ...CANONICAL_CHAPTER_OR
 
 (async function init() {
   buildBoard();
+  syncView();
+  syncFullscreen();
+  syncTeamInputs();
   load();
   try {
     const res = await fetch("./cards.json", { cache: "no-store" });
