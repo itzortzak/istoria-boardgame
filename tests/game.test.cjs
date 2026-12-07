@@ -12,7 +12,7 @@ async function boot({saved, blocked=false, fetchOK=true, approve=true}={}) {
   const elements = new Map();
   function element() {
     return {value:'', disabled:false, textContent:'', open:false, options:[], checked:true, hidden:false, style:{setProperty(){}}, classList:{add(){},toggle(){}},
-      addEventListener(){}, setAttribute(){}, prepend(){}, appendChild(e){this.options.push(e)}, removeAttribute(){}, showModal(){this.open=true}, close(){this.open=false},
+      addEventListener(){}, setAttribute(){}, focus(){}, prepend(){}, appendChild(e){this.options.push(e)}, removeAttribute(){}, showModal(){this.open=true}, close(){this.open=false},
       set innerHTML(v){this.options=[]}, get innerHTML(){return ''}};
   }
   for(const id of ids) elements.set(id,element());
@@ -197,4 +197,12 @@ test('CSV escapes formula-like team names and quotes',async()=>{
   assert.ok(csv.includes('"\'=1+1"'));
   assert.equal(g.run('csvCell(\'α"β\')'),'"α""β"');
   assert.ok(csv.includes('"100%"'));
+});
+
+test('timer announces expiry without changing score',async()=>{
+  const g=await boot();
+  g.run('byId("timerSeconds").value="20"; newGame(false); rollDie(); state.pendingCard.deadline=Date.now()-1; updateCardTimer()');
+  assert.match(g.get('timerNotice').textContent,/έληξε/);
+  assert.equal(g.run('state.pendingCard.resolved'),false);
+  assert.equal(g.run('state.players[0].score'),0);
 });
