@@ -12,7 +12,7 @@ async function boot({saved, blocked=false, fetchOK=true, approve=true}={}) {
   const elements = new Map();
   function element() {
     return {value:'', disabled:false, textContent:'', open:false, options:[], checked:true, hidden:false, style:{setProperty(){}}, classList:{add(){},toggle(){}},
-      addEventListener(){}, prepend(){}, appendChild(e){this.options.push(e)}, removeAttribute(){}, showModal(){this.open=true}, close(){this.open=false},
+      addEventListener(){}, setAttribute(){}, prepend(){}, appendChild(e){this.options.push(e)}, removeAttribute(){}, showModal(){this.open=true}, close(){this.open=false},
       set innerHTML(v){this.options=[]}, get innerHTML(){return ''}};
   }
   for(const id of ids) elements.set(id,element());
@@ -23,7 +23,7 @@ async function boot({saved, blocked=false, fetchOK=true, approve=true}={}) {
   let raw = saved===undefined ? null : JSON.stringify(saved);
   const localStorage={getItem(){if(blocked)throw Error('blocked');return raw},setItem(k,v){if(blocked)throw Error('blocked');assert.equal(k,key);raw=v}};
   const math=Object.create(Math); math.random=()=>0;
-  const context=vm.createContext({document:{getElementById:get,createElement:element},localStorage,setInterval:()=>1,clearInterval:()=>{},Math:math,confirm:()=>approve,fetch:async()=>({ok:fetchOK,status:503,json:async()=>cards})});
+  const context=vm.createContext({document:{getElementById:get,createElement:element,body:element(),documentElement:element(),addEventListener(){}},localStorage,setInterval:()=>1,clearInterval:()=>{},Math:math,confirm:()=>approve,fetch:async()=>({ok:fetchOK,status:503,json:async()=>cards})});
   await vm.runInContext(source,context);
   return {run:code=>vm.runInContext(code,context),get,stored:()=>JSON.parse(raw)};
 }
@@ -134,4 +134,32 @@ test('timer is advisory and survives reload',async()=>{
   assert.equal(g.run('state.pendingCard.resolved'),false);
   g.run('state.pendingCard.answerShown=true; applyResult(true)');
   assert.equal(g.run('state.players[0].score'),1);
+});
+
+test('team names are safe, unique and persistent',async()=>{
+  let g=await boot();
+  g.run('byId("teamName0").value="<img onerror=alert(1)>"; applyTeams()');
+  assert.equal(g.run('playerName(state.players[0])'),'<img onerror=alert(1)>');
+  assert.equal(g.run('escapeHTML(playerName(state.players[0]))'),'&lt;img onerror=alert(1)&gt;');
+  g.run('byId("teamName1").value=byId("teamName0").value; applyTeams()');
+  assert.match(g.get('teamStatus').textContent,/διαφορετικό/);
+  assert.equal(g.run('playerName(state.players[1])'),'Όττο φον Μπίσμαρκ');
+  g=await boot({saved:g.stored()});
+  assert.equal(g.get('teamName0').value,'<img onerror=alert(1)>');
+  assert.match(g.get('turnPill').textContent,/<img onerror=alert\(1\)>/);
+});
+test('classroom preferences and paused timer restore safely',async()=>{
+  let g=await boot();
+  g.run('classroomView=true; largeText=true; syncView(); byId("timerSeconds").value="30"; newGame(false); rollDie(); toggleTimerPause()');
+  assert.equal(g.get('classScore').hidden,false);
+  assert.equal(g.run('state.pendingCard.deadline'),null);
+  const remaining=g.run('state.pendingCard.pausedRemaining');
+  assert.ok(remaining>0&&remaining<=30000);
+  g=await boot({saved:g.stored()});
+  assert.equal(g.run('classroomView&&largeText'),true);
+  assert.equal(g.run('state.pendingCard.pausedRemaining'),remaining);
+  assert.match(g.get('cardTimer').textContent,/Παύση/);
+  g.run('toggleTimerPause()');
+  assert.equal(g.run('state.pendingCard.pausedRemaining'),null);
+  assert.ok(g.run('state.pendingCard.deadline>Date.now()'));
 });
