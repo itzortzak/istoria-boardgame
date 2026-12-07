@@ -5,7 +5,10 @@ title: "Istoria Board Game"
 authors:
   - family-names: "Tzortzakakis"
     given-names: "Ioannis"
-abstract: "Digital educational history board game."
+version: "3.1.0"
+date-released: "2026-12-07"
+url: "https://itzortzak.github.io/istoria-boardgame/"
+abstract: "Digital educational history board game for modern and contemporary history in Greek upper secondary education."
 repository-code: "https://github.com/itzortzak/istoria-boardgame"
 keywords:
   - "history education"
