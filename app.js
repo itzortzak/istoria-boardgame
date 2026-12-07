@@ -37,11 +37,13 @@ let state = {
   rolled: false,
   usedCards: [],
   mixedCursor: 0,
-  pendingCard: null
+  pendingCard: null,
+  cycleUsed: [], format: "board", roundLimit: 0, timerSeconds: 0, completedTurns: 0, finished: false
 };
 let activeCardSession = null;
 let ready = false;
 let storageWarning = false;
+let timerHandle = null;
 
 function byId(id) { return document.getElementById(id); }
 
@@ -108,7 +110,11 @@ function populateChapterFilter() {
     select.appendChild(opt);
   }
 
-  select.value = available.includes(previous) || previous === "ALL" ? previous : "ALL";
+  const multi = document.createElement("option");
+  multi.value = "MULTI";
+  multi.textContent = "Επιλογή πολλών κεφαλαίων";
+  select.appendChild(multi);
+  select.value = available.includes(previous) || ["ALL","MULTI"].includes(previous) ? previous : "ALL";
 }
 
 function storageStatus(message) {
@@ -118,7 +124,8 @@ function save() {
   state.settings = {
     chapter: byId("chapterFilter").value,
     type: byId("typeFilter").value,
-    mode: byId("mode").value
+    mode: byId("mode").value,
+    chapters: checkedChapters()
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -152,7 +159,8 @@ function load() {
       squareKind: ["Ερώτηση", "Γεγονός", "Μικτή επανάληψη"].includes(pending.squareKind) ? pending.squareKind : "Κάρτα",
       reviewMode: pending.reviewMode === true,
       answerShown: pending.answerShown === true || pending.resolved === true,
-      resolved: pending.resolved === true
+      resolved: pending.resolved === true,
+      deadline: Number.isSafeInteger(pending.deadline) && pending.deadline > 0 ? pending.deadline : null
     } : null;
     state = {
       players, turn: saved.turn, rolled,
@@ -160,7 +168,13 @@ function load() {
       usedCards: Array.isArray(saved.usedCards) ? [...new Set(saved.usedCards.filter(code => typeof code === "string"))] : [],
       mixedCursor: Number.isSafeInteger(saved.mixedCursor) && saved.mixedCursor >= 0 ? saved.mixedCursor % CANONICAL_CHAPTER_ORDER.length : 0,
       pendingCard,
-      settings: saved.settings
+      settings: saved.settings,
+      cycleUsed: Array.isArray(saved.cycleUsed) ? [...new Set(saved.cycleUsed.filter(code => typeof code === "string"))] : (Array.isArray(saved.usedCards) ? saved.usedCards.filter(code => typeof code === "string") : []),
+      format: saved.format === "quiz" ? "quiz" : "board",
+      roundLimit: [0,3,5,10].includes(saved.roundLimit) ? saved.roundLimit : 0,
+      timerSeconds: [0,20,30,60].includes(saved.timerSeconds) ? saved.timerSeconds : 0,
+      completedTurns: Number.isSafeInteger(saved.completedTurns) && saved.completedTurns >= 0 ? saved.completedTurns : 0,
+      finished: saved.finished === true
     };
     return true;
   } catch (e) {
@@ -171,6 +185,10 @@ function load() {
 function restoreSettings() {
   byId("playersCount").value = String(state.players.length);
   const settings = state.settings || {};
+  byId("gameFormat").value = state.format;
+  byId("roundLimit").value = String(state.roundLimit);
+  byId("timerSeconds").value = String(state.timerSeconds);
+  for (const ch of CANONICAL_CHAPTER_ORDER) byId("chapter-"+ch).checked = !Array.isArray(settings.chapters) || settings.chapters.includes(ch);
   for (const [id, value] of [["chapterFilter", settings.chapter], ["typeFilter", settings.type], ["mode", settings.mode]]) {
     const select = byId(id);
     if ([...select.options].some(option => option.value === value)) select.value = value;
@@ -253,102 +271,97 @@ function renderPlayers() {
   });
 }
 
+function checkedChapters() {
+  return CANONICAL_CHAPTER_ORDER.filter(ch => byId("chapter-"+ch).checked === true);
+}
 function getExplicitFiltersPool() {
-  let pool = CARDS.slice();
-  const chapterFilterRaw = byId("chapterFilter").value;
-  const typeFilter = byId("typeFilter").value;
+  const filter = byId("chapterFilter").value;
+  const type = byId("typeFilter").value;
+  const selected = filter === "ALL" ? CANONICAL_CHAPTER_ORDER : filter === "MULTI" ? checkedChapters() : [normalizePrefix(filter)];
+  return CARDS.filter(c => selected.includes(c.prefix) && (type === "ALL" || c.type === type));
+}
 
-  if (chapterFilterRaw !== "ALL") {
-    const chapterFilter = normalizePrefix(chapterFilterRaw);
-    pool = pool.filter(c => c.prefix === chapterFilter);
-  }
-  if (typeFilter !== "ALL") {
-    pool = pool.filter(c => c.type === typeFilter);
-  }
+function getCounterPool() { return getExplicitFiltersPool(); }
+
+function getAvailableChaptersForCurrentType() {
+  const seen = new Set(getExplicitFiltersPool().map(c=>c.prefix));
+  return CANONICAL_CHAPTER_ORDER.filter(ch=>seen.has(ch));
+}
+function freshPool(pool) {
+  if (!pool.length) return [];
+  const used = new Set(state.cycleUsed || []);
+  const fresh = pool.filter(c=>!used.has(c.code));
+  if (fresh.length) return fresh;
+  const codes = new Set(pool.map(c=>c.code));
+  state.cycleUsed = (state.cycleUsed || []).filter(code=>!codes.has(code));
   return pool;
 }
 
-function getCounterPool() {
-  const chapterFilterRaw = byId("chapterFilter").value;
-  const typeFilter = byId("typeFilter").value;
-  if (chapterFilterRaw !== "ALL" || typeFilter !== "ALL") {
-    return getExplicitFiltersPool();
-  }
-  return CARDS;
-}
-
-function getAvailableChaptersForCurrentType() {
-  let pool = CARDS.slice();
-  const typeFilter = byId("typeFilter").value;
-  if (typeFilter !== "ALL") {
-    pool = pool.filter(c => c.type === typeFilter);
-  }
-  const seen = new Set(pool.map(c => normalizePrefix(c.prefix)).filter(Boolean));
-  return CANONICAL_CHAPTER_ORDER.filter(ch => seen.has(ch));
-}
-
 function pickFromPool(pool) {
-  if (!pool.length) return null;
-  const used = new Set(state.usedCards || []);
-  const unused = pool.filter(c => !used.has(c.code));
-  const chosenPool = unused.length ? unused : pool;
-  const chosen = chosenPool[Math.floor(Math.random() * chosenPool.length)];
-  if (!chosen) return null;
-
-  state.usedCards = state.usedCards || [];
-  if (!state.usedCards.includes(chosen.code)) {
-    state.usedCards.push(chosen.code);
-    const maxUsed = Math.max(CARDS.length, 200);
-    if (state.usedCards.length > maxUsed) {
-      state.usedCards = state.usedCards.slice(-maxUsed);
-    }
-  }
+  const candidates = freshPool(pool);
+  if (!candidates.length) return null;
+  const chosen = candidates[Math.floor(Math.random()*candidates.length)];
+  state.cycleUsed.push(chosen.code);
+  if (!state.usedCards.includes(chosen.code)) state.usedCards.push(chosen.code);
   return chosen;
 }
 
 function pickBalancedMixedCard() {
-  const chapterFilterRaw = byId("chapterFilter").value;
-  if (chapterFilterRaw !== "ALL") return null;
-
-  let pool = CARDS.slice();
-  const typeFilter = byId("typeFilter").value;
-  if (typeFilter !== "ALL") {
-    pool = pool.filter(c => c.type === typeFilter);
-  }
-  const chapters = getAvailableChaptersForCurrentType();
-  if (!chapters.length) return pickFromPool(pool);
-
-  const start = Number.isInteger(state.mixedCursor) ? state.mixedCursor : 0;
-  for (let step = 0; step < chapters.length; step++) {
-    const idx = (start + step) % chapters.length;
-    const chapter = chapters[idx];
-    const chapterPool = pool.filter(c => normalizePrefix(c.prefix) === chapter);
+  const pool = freshPool(getExplicitFiltersPool());
+  if (!pool.length) return null;
+  const chapters = CANONICAL_CHAPTER_ORDER;
+  const start = state.mixedCursor || 0;
+  for (let step=0; step<chapters.length; step++) {
+    const idx=(start+step)%chapters.length;
+    const chapterPool=pool.filter(c=>c.prefix===chapters[idx]);
     if (chapterPool.length) {
-      state.mixedCursor = (idx + 1) % chapters.length;
+      state.mixedCursor=(idx+1)%chapters.length;
       return pickFromPool(chapterPool);
     }
   }
-  return pickFromPool(pool);
+  return null;
 }
 
 function getPickPool(squareChapter) {
-  let pool = CARDS.slice();
-  const chapterFilterRaw = byId("chapterFilter").value;
-  const typeFilter = byId("typeFilter").value;
-  const mode = byId("mode").value;
-
-  if (chapterFilterRaw !== "ALL") {
-    const chapterFilter = normalizePrefix(chapterFilterRaw);
-    pool = pool.filter(c => c.prefix === chapterFilter);
-  } else if (mode === "bySquare" && squareChapter) {
-    pool = pool.filter(c => c.prefix === normalizePrefix(squareChapter));
+  const pool = getExplicitFiltersPool();
+  if (state.format !== "quiz" && byId("mode").value === "bySquare" && byId("chapterFilter").value === "ALL" && squareChapter) {
+    const matching=pool.filter(c=>c.prefix===normalizePrefix(squareChapter));
+    if (matching.length) return matching;
   }
-
-  if (typeFilter !== "ALL") {
-    pool = pool.filter(c => c.type === typeFilter);
-  }
-
   return pool;
+}
+function stopTimer() {
+  if (timerHandle !== null) clearInterval(timerHandle);
+  timerHandle = null;
+}
+function updateCardTimer() {
+  const el=byId("cardTimer"), pending=state.pendingCard;
+  el.hidden = !pending?.deadline;
+  if (!pending?.deadline) { stopTimer(); return; }
+  if (pending.answerShown || pending.resolved) {
+    el.textContent="Χρονόμετρο: ολοκληρώθηκε";
+    stopTimer(); return;
+  }
+  const seconds=Math.max(0,Math.ceil((pending.deadline-Date.now())/1000));
+  el.textContent=seconds ? "Χρόνος απάντησης: "+seconds+" δευτ." : "Ο χρόνος έληξε — ο συντονιστής αποφασίζει.";
+  el.classList.toggle("expired",seconds===0);
+  if (!seconds) stopTimer();
+}
+function renderGameFormat() {
+  const quiz=state.format==="quiz";
+  byId("board").hidden=quiz;
+  byId("boardLegend").hidden=quiz;
+  byId("dieBox").hidden=quiz;
+  byId("gameHeading").textContent=quiz?"Quiz ιστορίας":"Ταμπλό ιστορίας";
+  byId("roll").textContent=quiz?"Επόμενη ερώτηση":"Ρίξε ζάρι";
+  byId("chapterChoices").hidden=byId("chapterFilter").value!=="MULTI";
+  const round=Math.floor(state.completedTurns/Math.max(1,state.players.length));
+  byId("gameProgress").textContent=state.finished?"Η παρτίδα ολοκληρώθηκε":state.roundLimit?`Γύρος ${Math.min(round+1,state.roundLimit)} / ${state.roundLimit}`:`Ελεύθερη παρτίδα · γύρος ${round+1}`;
+  byId("gameResults").hidden=!state.finished;
+  if(state.finished){
+    const ranked=state.players.slice().sort((a,b)=>b.score-a.score);
+    byId("ranking").textContent=ranked.map((p,i)=>`${ranked.findIndex(x=>x.score===p.score)+1}. ${p.name} — ${p.score} πόντοι`).join("\n");
+  } else byId("ranking").textContent="";
 }
 
 function setTurnUI() {
@@ -358,16 +371,17 @@ function setTurnUI() {
   const usedCount = counterPool.filter(card => usedSet.has(card.code)).length;
   const pendingUnresolved = !!(state.pendingCard && !state.pendingCard.resolved);
 
-  byId("turnPill").textContent = p ? `Σειρά: ${p.name}` : "Σειρά: —";
+  renderGameFormat();
+  byId("turnPill").textContent = state.finished ? "Τέλος παρτίδας" : p ? `Σειρά: ${p.name}` : "Σειρά: —";
   byId("dieValue").textContent = state.die ?? "—";
   byId("usedCount").textContent = String(usedCount);
   byId("totalCount").textContent = String(counterPool.length || 0);
 
   byId("newGame").disabled = !ready;
   byId("resetPos").disabled = !ready;
-  byId("roll").disabled = !ready || !p || state.rolled || !CARDS.length || !counterPool.length;
-  byId("endTurn").disabled = !ready || !p || !state.rolled || pendingUnresolved;
-  byId("turnHint").textContent = !ready ? "Περιμένετε τη φόρτωση της τράπεζας καρτών." : !counterPool.length ? "Δεν υπάρχουν κάρτες για τα επιλεγμένα φίλτρα." : pendingUnresolved ? "Απαντήστε στην κάρτα και καταχωρίστε το αποτέλεσμα." : state.rolled ? "Πατήστε «Τέλος σειράς» για τον επόμενο παίκτη." : "Ρίξτε το ζάρι για να ξεκινήσει η σειρά.";
+  byId("roll").disabled = !ready || state.finished || !p || state.rolled || !CARDS.length || !counterPool.length;
+  byId("endTurn").disabled = !ready || state.finished || !p || !state.rolled || pendingUnresolved;
+  byId("turnHint").textContent = !ready ? "Περιμένετε τη φόρτωση της τράπεζας καρτών." : state.finished ? "Δείτε την τελική κατάταξη." : !counterPool.length ? "Δεν υπάρχουν κάρτες για τα επιλεγμένα φίλτρα." : pendingUnresolved ? "Απαντήστε στην κάρτα και καταχωρίστε το αποτέλεσμα." : state.rolled ? "Πατήστε «Τέλος σειράς» για τον επόμενο παίκτη." : state.format === "quiz" ? "Πατήστε «Επόμενη ερώτηση»." : "Ρίξτε το ζάρι για να ξεκινήσει η σειρά.";
   renderTokens();
   renderPlayers();
 }
@@ -379,10 +393,17 @@ function newGame(ask = true) {
   if (byId("cardDialog").open) byId("cardDialog").close();
   byId("log").textContent = "";
   state.players = FIGURES.slice(0, count).map(f => ({...f, short: playerShort(f), pos:0, score:0}));
+  state.format = byId("gameFormat").value === "quiz" ? "quiz" : "board";
+  state.roundLimit = [3,5,10].includes(Number(byId("roundLimit").value)) ? Number(byId("roundLimit").value) : 0;
+  state.timerSeconds = [20,30,60].includes(Number(byId("timerSeconds").value)) ? Number(byId("timerSeconds").value) : 0;
   state.turn = 0;
   state.die = null;
   state.rolled = false;
   state.usedCards = [];
+  state.cycleUsed = [];
+  state.completedTurns = 0;
+  state.finished = false;
+  stopTimer();
   state.mixedCursor = 0;
   state.pendingCard = null;
   activeCardSession = null;
@@ -402,6 +423,10 @@ function resetPositions() {
   state.die = null;
   state.rolled = false;
   state.usedCards = [];
+  state.cycleUsed = [];
+  state.completedTurns = 0;
+  state.finished = false;
+  stopTimer();
   state.mixedCursor = 0;
   state.pendingCard = null;
   activeCardSession = null;
@@ -413,13 +438,16 @@ function resetPositions() {
 }
 
 function endTurn() {
-  if (!ready || !state.players.length || !state.rolled) return;
+  if (!ready || state.finished || !state.players.length || !state.rolled) return;
   if (state.pendingCard && !state.pendingCard.resolved) return;
 
   state.pendingCard = null;
   activeCardSession = null;
   if (byId("cardDialog").open) byId("cardDialog").close();
 
+  stopTimer();
+  state.completedTurns += 1;
+  state.finished = state.roundLimit > 0 && state.completedTurns >= state.roundLimit * state.players.length;
   state.turn = (state.turn + 1) % state.players.length;
   state.rolled = false;
   state.die = null;
@@ -428,13 +456,9 @@ function endTurn() {
 }
 
 function pickCard(squareChapter) {
-  const chapterFilterRaw = byId("chapterFilter").value;
   const mode = byId("mode").value;
-  if (chapterFilterRaw === "ALL" && mode === "bySquare" && !squareChapter) {
-    return pickBalancedMixedCard();
-  }
-  const pool = getPickPool(squareChapter);
-  return pickFromPool(pool);
+  if (mode === "balanced" || (mode === "bySquare" && (!squareChapter || state.format === "quiz"))) return pickBalancedMixedCard();
+  return pickFromPool(getPickPool(squareChapter));
 }
 
 function findCardByCode(code) {
@@ -497,6 +521,9 @@ function renderPendingCard(card) {
   byId("closeCard").disabled = !resolved;
 
   if (!dlg.open) dlg.showModal();
+  stopTimer();
+  updateCardTimer();
+  if (state.pendingCard?.deadline > Date.now() && !answerShown && !resolved) timerHandle=setInterval(updateCardTimer,250);
 }
 
 function reopenPendingCardIfNeeded() {
@@ -517,7 +544,8 @@ function beginPendingCard(card, chapter, squareKind) {
     squareKind,
     reviewMode: !chapter,
     answerShown: false,
-    resolved: false
+    resolved: false,
+    deadline: state.timerSeconds ? Date.now()+state.timerSeconds*1000 : null
   };
   save();
   renderPendingCard(card);
@@ -580,7 +608,12 @@ function closeCardView() {
 }
 
 function rollDie() {
-  if (!ready || !state.players.length || state.rolled || !getCounterPool().length) return;
+  if (!ready || state.finished || !state.players.length || state.rolled || !getCounterPool().length) return;
+  if (state.format === "quiz") {
+    state.rolled=true; state.die=null;
+    openCard(null,"Μικτή επανάληψη");
+    return;
+  }
   const die = Math.floor(Math.random()*6) + 1;
   state.die = die;
   state.rolled = true;
@@ -603,6 +636,7 @@ function rollDie() {
 byId("showAnswer").addEventListener("click", () => {
   if (!state.pendingCard || state.pendingCard.resolved) return;
   state.pendingCard.answerShown = true;
+  updateCardTimer();
   save();
   byId("cardA").classList.add("show");
   byId("showAnswer").disabled = true;
@@ -623,7 +657,7 @@ byId("newGame").addEventListener("click", () => newGame());
 byId("resetPos").addEventListener("click", resetPositions);
 byId("roll").addEventListener("click", rollDie);
 byId("endTurn").addEventListener("click", endTurn);
-for (const id of ["chapterFilter", "typeFilter", "mode"]) {
+for (const id of ["chapterFilter", "typeFilter", "mode", ...CANONICAL_CHAPTER_ORDER.map(ch=>"chapter-"+ch)]) {
   byId(id).addEventListener("change", () => {
     if (ready) save();
     setTurnUI();
@@ -655,6 +689,7 @@ for (const id of ["chapterFilter", "typeFilter", "mode"]) {
   }
   const knownCodes = new Set(CARDS.map(card => card.code));
   state.usedCards = state.usedCards.filter(code => knownCodes.has(code));
+  state.cycleUsed = state.cycleUsed.filter(code => knownCodes.has(code));
   if (!state.players.length) {
     newGame(false);
   } else {
