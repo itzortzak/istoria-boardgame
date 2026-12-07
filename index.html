@@ -154,6 +154,20 @@ body.teacherView .modalActions button{font-size:clamp(17px,1.6vw,23px)}
 .statsTable th,.statsTable td{min-width:0;word-break:normal;overflow-wrap:anywhere}
 @media(max-width:480px){.reportControls{display:grid;grid-template-columns:minmax(0,1fr)}.reportControls button,.reportControls select{width:100%}}
 @media print{.reportPanel{overflow:visible}}
+/* Accessibility: clear focus, text contrast, reflow and keyboard-readable regions. */
+button,select,.linkBtn,.settingsBody input[type=text]{border-color:#637580}
+:focus-visible{outline:3px solid #185e88;outline-offset:3px;box-shadow:0 0 0 2px #fff}
+header :focus-visible{outline-color:#f7d99b;box-shadow:0 0 0 2px #172e40}
+.skipLink{max-width:calc(100% - 16px)}
+.viewStatus{color:#f5e6ca;font-size:14px;max-width:100%;overflow-wrap:anywhere}
+.viewStatus:empty{display:none}
+#cardA:focus,#reviewAnswerBox:focus,#cardTitle:focus,#reviewTitle:focus,#gameBoard:focus,#learningReport:focus{outline:3px solid #185e88;outline-offset:-3px}
+summary{min-height:44px;display:list-item;padding:9px 0}
+.player>div:nth-child(2){min-width:0;overflow-wrap:anywhere}
+#ranking{overflow-wrap:anywhere}
+@media(max-width:480px){.turnConsole,.turnConsole:has(#dieBox[hidden]){padding:10px}.modalActions .row{max-width:100%}.modalActions button,.cardTools button{min-width:0;max-width:100%;overflow-wrap:anywhere}}
+@media(forced-colors:active){.sq.current,.scoreTile.active,.player.active{outline:3px solid Highlight;outline-offset:-3px}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid Highlight}}
+@media print{body>main>.wrap{display:none!important}body>main{display:block}}
 </style>
 </head>
 <body>
@@ -173,12 +187,13 @@ body.teacherView .modalActions button{font-size:clamp(17px,1.6vw,23px)}
       <a class="linkBtn" href="#learningReport">Αποτελέσματα</a>
       <button id="teacherMode" type="button" aria-pressed="false">Προβολή τάξης</button>
       <button id="fullscreen" type="button" aria-pressed="false">Πλήρης οθόνη</button>
-      <span class="srOnly" id="viewStatus" role="status"></span>
+      <span class="viewStatus" id="viewStatus" role="status"></span>
       
     </div>
   </div>
 </header>
 
+<main id="mainContent" aria-label="Παιχνίδι και αποτελέσματα">
 <div class="wrap">
   <aside class="panel controlsPanel" aria-labelledby="controlsTitle">
     <div class="hd"><h2 class="t" id="controlsTitle">Ρυθμίσεις και παίκτες</h2></div>
@@ -245,30 +260,30 @@ body.teacherView .modalActions button{font-size:clamp(17px,1.6vw,23px)}
           <div class="players" id="players"></div>
         </div>
 
-        <details class="history"><summary>Ιστορικό κινήσεων</summary><div class="log" id="log" role="log" aria-live="polite"></div></details>
+        <details class="history"><summary>Ιστορικό κινήσεων</summary><div class="log" id="log" role="log" aria-label="Ιστορικό κινήσεων" tabindex="0" aria-live="polite"></div></details>
       </div>
     </div>
   </aside>
 
-  <main class="panel boardPanel" id="gameBoard" tabindex="-1">
+  <section class="panel boardPanel" id="gameBoard" aria-labelledby="gameHeading" tabindex="-1">
     <div class="hd boardHeading"><h2 class="t" id="gameHeading">Ταμπλό ιστορίας</h2><span class="muted" id="gameProgress">Ελεύθερη παρτίδα</span></div>
     <div class="bd boardBody">
       <div class="turnConsole">
         <div class="turnInfo"><div id="turnPill" role="status">Σειρά: —</div><div class="progressLine">Κάρτες που εμφανίστηκαν: <b id="usedCount">0</b>/<b id="totalCount">—</b></div></div>
         <div class="dieBox" id="dieBox"><span>Ζάρι</span><b id="dieValue">—</b></div>
-        <div class="turnActions"><button id="roll" class="primary" disabled>Ρίξε ζάρι</button><button id="endTurn" disabled>Τέλος σειράς</button></div>
+        <div class="turnActions"><button aria-describedby="turnHint" id="roll" class="primary" disabled>Ρίξε ζάρι</button><button id="endTurn" aria-describedby="turnHint" disabled>Τέλος σειράς</button></div>
       </div>
       <section id="classScore" class="classScore" aria-label="Συγκεντρωτική βαθμολογία" hidden></section>
-      <p class="hint" id="turnHint">Ρίξτε το ζάρι για να ξεκινήσει η σειρά.</p>
-      <section id="gameResults" class="results" aria-labelledby="resultsHeading" hidden><h3 id="resultsHeading">Τελική κατάταξη</h3><div id="ranking"></div><p>Για νέα παρτίδα χρησιμοποιήστε τις ρυθμίσεις παιχνιδιού.</p></section>
+      <p class="hint" id="turnHint" role="status">Ρίξτε το ζάρι για να ξεκινήσει η σειρά.</p>
+      <section id="gameResults" class="results" aria-labelledby="resultsHeading" hidden><h3 id="resultsHeading">Τελική κατάταξη</h3><div id="ranking" role="status"></div><p>Για νέα παρτίδα χρησιμοποιήστε τις ρυθμίσεις παιχνιδιού.</p></section>
       <div class="boardLegend" id="boardLegend" aria-label="Υπόμνημα ταμπλό"><span>Αφετηρία</span><span>Ερώτηση / γεγονός</span><span>Μικτή επανάληψη</span><span>Τρέχουσα θέση</span></div>
-      <div class="boardGrid" id="board" aria-label="Ταμπλό 40 τετραγώνων"></div>
+      <div class="boardGrid" id="board" role="list" aria-label="Ταμπλό 40 τετραγώνων"></div>
       <p class="hint">Σωστή απάντηση: +1 · Λανθασμένη: −1 (ελάχιστο 0).</p>
     </div>
-  </main>
+  </section>
 </div>
 
-<section class="panel reportPanel" id="learningReport" aria-labelledby="reportTitle">
+<section class="panel reportPanel" id="learningReport" aria-labelledby="reportTitle" tabindex="-1">
   <div class="hd"><h2 class="t" id="reportTitle">Μαθησιακή ανατροφοδότηση</h2><span class="muted">Τρέχουσα παρτίδα</span></div>
   <div class="bd">
     <div class="row reportControls"><label for="statsPlayer">Προβολή:</label><select id="statsPlayer"><option value="ALL">Όλες οι ομάδες</option></select><button id="exportStats" disabled>Εξαγωγή CSV</button><button id="printStats" disabled>Εκτύπωση δελτίου</button></div>
@@ -277,15 +292,16 @@ body.teacherView .modalActions button{font-size:clamp(17px,1.6vw,23px)}
     <div id="statsTables"></div>
     <p id="statsFocus" class="hint"></p>
     <div class="row reportControls"><button id="reviewMistakes" disabled>Επανάληψη λαθών</button><span id="mistakesCount" class="hint"></span></div>
-    <details id="mistakesDetails"><summary>Κάρτες προς επανάληψη</summary><div id="mistakesList"></div></details>
+    <details id="mistakesDetails"><summary>Κάρτες προς επανάληψη</summary><div id="mistakesList" role="region" aria-label="Κατάλογος καρτών προς επανάληψη" tabindex="0"></div></details>
   </div>
 </section>
-<dialog id="reviewDialog" aria-labelledby="reviewTitle">
+</main>
+<dialog id="reviewDialog" aria-labelledby="reviewTitle" aria-describedby="reviewProgress reviewQuestion">
   <div class="modal">
-    <h2 id="reviewTitle">Επανάληψη λαθών</h2>
+    <h2 id="reviewTitle" tabindex="-1">Επανάληψη λαθών</h2>
     <p id="reviewProgress" class="meta"></p>
-    <div class="qa"><div class="q" id="reviewQuestion"></div><div class="a" id="reviewAnswerBox"><div class="label">Απάντηση</div><div id="reviewAnswer"></div></div></div>
-    <div class="modalActions"><button id="revealReview" class="primary">Δείξε απάντηση</button><button id="nextReview" disabled>Επόμενη κάρτα</button><button id="closeReview">Κλείσιμο</button></div>
+    <div class="qa"><div class="q" id="reviewQuestion"></div><div class="a" id="reviewAnswerBox" role="region" aria-label="Απάντηση επανάληψης" tabindex="-1"><div class="label">Απάντηση</div><div id="reviewAnswer"></div></div></div>
+    <div class="modalActions"><button id="revealReview" class="primary" aria-controls="reviewAnswerBox" aria-expanded="false">Δείξε απάντηση</button><button id="nextReview" disabled>Επόμενη κάρτα</button><button id="closeReview">Κλείσιμο</button></div>
     <p class="hint">Η επανάληψη δεν αλλάζει τη βαθμολογία ούτε τα καταγεγραμμένα αποτελέσματα της παρτίδας.</p>
   </div>
 </dialog>
@@ -298,14 +314,14 @@ body.teacherView .modalActions button{font-size:clamp(17px,1.6vw,23px)}
     </div>
   </div>
   <div class="modal">
-    <h2 id="cardTitle">Κάρτα</h2>
+    <h2 id="cardTitle" tabindex="-1">Κάρτα</h2>
     <div class="meta" id="cardMeta"></div>
-    <div id="cardTimer" class="cardTimer" hidden></div>
+    <div id="cardTimer" class="cardTimer" role="timer" aria-live="off" hidden></div><p id="timerNotice" class="srOnly" role="status"></p>
     <div class="cardTools"><button id="textSize" type="button" aria-pressed="false">Μεγάλο κείμενο</button><button id="pauseTimer" type="button" hidden>Παύση χρόνου</button></div>
 
     <div class="qa">
       <div class="q" id="cardQ"></div>
-      <div class="a" id="cardA">
+      <div class="a" id="cardA" role="region" aria-label="Απάντηση κάρτας" tabindex="-1">
         <div class="label">Απάντηση</div>
         <div id="cardAText"></div>
       </div>
@@ -313,7 +329,7 @@ body.teacherView .modalActions button{font-size:clamp(17px,1.6vw,23px)}
 
     <div class="modalActions">
       <div class="row">
-        <button id="showAnswer" class="primary">Δείξε απάντηση</button>
+        <button id="showAnswer" class="primary" aria-controls="cardA" aria-expanded="false">Δείξε απάντηση</button>
         <button id="closeCard" disabled>Κλείσιμο</button>
       </div>
       <div class="row">
