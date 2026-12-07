@@ -48,6 +48,7 @@ let classroomView = false;
 let largeText = false;
 let reviewQueue = [], reviewIndex = 0;
 let reportScope = "ALL";
+let lastTimerNotice = "";
 
 function byId(id) { return document.getElementById(id); }
 
@@ -261,6 +262,7 @@ async function toggleFullscreen() {
     else if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
     else throw Error("unsupported");
     syncFullscreen();
+    byId("viewStatus").textContent="";
   } catch(e) {byId("viewStatus").textContent="Η πλήρης οθόνη δεν υποστηρίζεται εδώ. Χρησιμοποιήστε την προβολή τάξης.";}
 }
 function playerShort(f) {
@@ -286,6 +288,7 @@ function buildBoard() {
     if (s.kind === "start") d.classList.add("start");
     if (s.kind !== "start" && !s.chapter) d.classList.add("mixed");
     d.id = `square-${s.i}`;
+    d.setAttribute("role","listitem");
     if (s.chapter) d.style.setProperty("--chapter-color", CHAPTER_COLOR[s.chapter]);
     d.innerHTML = `
       <div class="n">#${s.i}</div>
@@ -303,7 +306,9 @@ function renderTokens() {
     const square = byId(`square-${i}`);
     if (square) {
       square.classList.toggle("occupied", state.players.some(p => p.pos === i));
-      square.classList.toggle("current", state.players[state.turn]?.pos === i);
+      const current=!state.finished && state.players[state.turn]?.pos === i;
+      square.classList.toggle("current", current);
+      if(current) square.setAttribute("aria-current","location"); else square.removeAttribute("aria-current");
     }
   }
   state.players.forEach((p) => {
@@ -315,6 +320,8 @@ function renderTokens() {
     t.style.borderWidth = "3px";
     t.textContent = p.short;
     t.title = `${playerName(p)} (πόντοι: ${p.score})`;
+    t.setAttribute("role","img");
+    t.setAttribute("aria-label",t.title);
     wrap.appendChild(t);
   });
 }
@@ -324,11 +331,11 @@ function renderPlayers() {
   box.innerHTML = "";
   state.players.forEach((p, idx) => {
     const div = document.createElement("div");
-    div.className = "player" + (idx === state.turn ? " active" : "");
+    div.className = "player" + (!state.finished && idx === state.turn ? " active" : "");
     div.innerHTML = `
       <div class="avatar" style="border:3px solid ${p.color}">${p.short}</div>
       <div>
-        <div class="name">${escapeHTML(playerName(p))}${idx === state.turn ? " · Σειρά" : ""}</div>
+        <div class="name">${escapeHTML(playerName(p))}${!state.finished && idx === state.turn ? " · Σειρά" : ""}</div>
         <div class="era">${p.teamName ? p.name+" · " : ""}${p.era}</div>
       </div>
       <div class="score">
@@ -403,22 +410,27 @@ function stopTimer() {
   if (timerHandle !== null) clearInterval(timerHandle);
   timerHandle = null;
 }
+function announceTimer(message) {
+  if(message!==lastTimerNotice){byId("timerNotice").textContent=message;lastTimerNotice=message;}
+}
 function updateCardTimer() {
   const el=byId("cardTimer"), pending=state.pendingCard;
   const pause=byId("pauseTimer");
   pause.hidden=!(pending?.deadline || pending?.pausedRemaining) || !!pending?.answerShown || !!pending?.resolved;
   pause.textContent=pending?.pausedRemaining?"Συνέχεια χρόνου":"Παύση χρόνου";
   el.hidden = !(pending?.deadline || pending?.pausedRemaining);
-  if(pending?.pausedRemaining && !pending.answerShown && !pending.resolved){el.textContent="Παύση · "+Math.ceil(pending.pausedRemaining/1000)+" δευτ.";el.classList.toggle("expired",false);stopTimer();return;}
-  if (!pending?.deadline) { stopTimer(); return; }
+  if(pending?.pausedRemaining && !pending.answerShown && !pending.resolved){el.textContent="Παύση · "+Math.ceil(pending.pausedRemaining/1000)+" δευτ.";announceTimer(el.textContent);el.classList.toggle("expired",false);stopTimer();return;}
+  if (!pending?.deadline) { stopTimer(); announceTimer(""); return; }
   if (pending.answerShown || pending.resolved) {
     el.textContent="Χρονόμετρο: ολοκληρώθηκε";
+    announceTimer(el.textContent);
     stopTimer(); return;
   }
   const seconds=Math.max(0,Math.ceil((pending.deadline-Date.now())/1000));
   el.textContent=seconds ? "Χρόνος απάντησης: "+seconds+" δευτ." : "Ο χρόνος έληξε — ο συντονιστής αποφασίζει.";
   el.classList.toggle("expired",seconds===0);
-  if (!seconds) { stopTimer(); pause.hidden=true; }
+  if (!seconds) { stopTimer(); pause.hidden=true; announceTimer("Ο χρόνος έληξε."); }
+  else if(seconds<=5) announceTimer("Απομένουν "+seconds+" δευτερόλεπτα.");
 }
 function toggleTimerPause() {
   const p=state.pendingCard;
@@ -512,12 +524,14 @@ function exportStats() {
 }
 function renderReview() {
   const card=reviewQueue[reviewIndex];
-  if(!card){byId("reviewDialog").close();return;}
+  if(!card){byId("reviewDialog").close();byId("reviewMistakes").focus();return;}
   byId("reviewProgress").textContent=`${reviewIndex+1} / ${reviewQueue.length} · ${CHAPTER_LABEL[card.prefix]} · σελ. ${card.page}`;
   byId("reviewQuestion").textContent=card.q;
   byId("reviewAnswer").textContent=card.a;
   byId("reviewAnswerBox").classList.toggle("show",false);
   byId("revealReview").disabled=false;
+  byId("revealReview").setAttribute("aria-expanded","false");
+  if(byId("reviewDialog").open) byId("reviewTitle").focus();
   byId("nextReview").disabled=true;
   byId("nextReview").textContent=reviewIndex===reviewQueue.length-1?"Ολοκλήρωση":"Επόμενη κάρτα";
 }
@@ -525,11 +539,12 @@ function startReview() {
   if(state.pendingCard&&!state.pendingCard.resolved || byId("cardDialog").open) return;
   reviewQueue=outstandingMistakes();reviewIndex=0;
   if(!reviewQueue.length)return;
-  renderReview();byId("reviewDialog").showModal();
+  renderReview();byId("reviewDialog").showModal();byId("reviewTitle").focus();
 }
 function revealReview() {
   byId("reviewAnswerBox").classList.toggle("show",true);
   byId("revealReview").disabled=true;byId("nextReview").disabled=false;
+  byId("revealReview").setAttribute("aria-expanded","true");byId("reviewAnswerBox").focus();
 }
 function setTurnUI() {
   const p = state.players[state.turn];
@@ -629,6 +644,7 @@ function endTurn() {
   state.die = null;
   save();
   setTurnUI();
+  if(state.finished) byId("learningReport").focus(); else if(!byId("roll").disabled) byId("roll").focus();
 }
 
 function pickCard(squareChapter) {
@@ -688,6 +704,7 @@ function renderPendingCard(card) {
   const aWrap = byId("cardA");
   aWrap.classList.toggle("show", answerShown);
 
+  byId("showAnswer").setAttribute("aria-expanded",String(answerShown));
   byId("showAnswer").disabled = answerShown || resolved;
   byId("showAnswer").textContent = resolved
     ? "Η κάρτα βαθμολογήθηκε"
@@ -696,7 +713,8 @@ function renderPendingCard(card) {
   byId("markWrong").disabled = !(answerShown && !resolved);
   byId("closeCard").disabled = !resolved;
 
-  if (!dlg.open) dlg.showModal();
+  if (!dlg.open) { dlg.showModal(); byId("cardTitle").focus(); }
+  else if(resolved) byId("closeCard").focus();
   stopTimer();
   updateCardTimer();
   if (state.pendingCard?.deadline > Date.now() && !answerShown && !resolved) timerHandle=setInterval(updateCardTimer,250);
@@ -708,6 +726,7 @@ function reopenPendingCardIfNeeded() {
   if (!card) {
     state.pendingCard = null;
     save();
+    setTurnUI();
     return;
   }
   renderPendingCard(card);
@@ -783,6 +802,7 @@ function closeCardView() {
   }
   activeCardSession = null;
   if (byId("cardDialog").open) byId("cardDialog").close();
+  if(!byId("endTurn").disabled) byId("endTurn").focus();
 }
 
 function rollDie() {
@@ -818,10 +838,12 @@ byId("showAnswer").addEventListener("click", () => {
   updateCardTimer();
   save();
   byId("cardA").classList.add("show");
+  byId("showAnswer").setAttribute("aria-expanded","true");
   byId("showAnswer").disabled = true;
   byId("showAnswer").textContent = "Η απάντηση εμφανίστηκε";
   enableMarking();
   setTurnUI();
+  byId("cardA").focus();
 });
 byId("cardDialog").addEventListener("cancel", (event) => {
   if (state.pendingCard && !state.pendingCard.resolved) {
@@ -844,7 +866,7 @@ byId("printStats").addEventListener("click",()=>window.print());
 byId("reviewMistakes").addEventListener("click",startReview);
 byId("revealReview").addEventListener("click",revealReview);
 byId("nextReview").addEventListener("click",()=>{if(!byId("nextReview").disabled){reviewIndex++;renderReview();}});
-byId("closeReview").addEventListener("click",()=>byId("reviewDialog").close());
+byId("closeReview").addEventListener("click",()=>{byId("reviewDialog").close();byId("reviewMistakes").focus();});
 byId("newGame").addEventListener("click", () => newGame());
 byId("resetPos").addEventListener("click", resetPositions);
 byId("roll").addEventListener("click", rollDie);
