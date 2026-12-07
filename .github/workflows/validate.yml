@@ -16,3 +16,19 @@ jobs:
           node-version: '22'
       - run: node --check app.js
       - run: node --test tests/game.test.cjs
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Test real browser engines
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/istoria-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8000/ > /dev/null && break; sleep 1; done
+          node tests/browser-smoke.cjs
