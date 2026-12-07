@@ -33,3 +33,20 @@ jobs:
           for i in {1..20}; do curl -fsS http://127.0.0.1:8000/ > /dev/null && break; sleep 1; done
           node tests/browser-smoke.cjs
           node tests/accessibility.cjs
+  publish-v3-1-0:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/v3.0.1' && startsWith(github.event.head_commit.message, 'Release v3.1.0')
+    needs: [regression, browser-smoke]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v3.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 1
+          fi
+          gh release create v3.1.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Istoria Boardgame v3.1.0" --notes-file CHANGELOG.md
