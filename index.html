@@ -115,6 +115,25 @@ dialog::backdrop{background:#122535b8}
 .cardTimer.expired{color:var(--bad);border-color:var(--bad)}
 @media(max-width:1050px){.turnConsole:has(#dieBox[hidden]){grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.topbar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.brand{min-width:0;width:100%}.brand h1{overflow-wrap:anywhere}.settings,.history,fieldset{min-width:0}.settingsBody select{width:100%;flex-basis:100%}.turnActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.turnActions button{min-width:0;padding:8px;overflow-wrap:anywhere}.player .name{overflow-wrap:anywhere}.boardLegend span{max-width:100%}}
+ .srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.settingsBody input[type=text]{font:inherit;min-height:44px;width:100%;min-width:0;padding:8px 10px;border:1px solid #9faab0;border-radius:8px}
+.headerControls button[aria-pressed=true],.cardTools button[aria-pressed=true]{background:#e8d7b6;color:#172e40;border-color:#bc9b61}
+.classScore{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;margin:12px 0}
+.classScore .scoreTile{border:1px solid #b8cbd0;border-radius:9px;padding:10px;background:#edf3f4;overflow-wrap:anywhere}
+.scoreTile.active{border:3px solid #225c73;padding:8px}
+.scoreTile b{display:block;font-size:clamp(22px,3vw,34px)}
+.cardTools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+body.teacherView .wrap{grid-template-columns:minmax(0,1fr)}
+body.teacherView .boardPanel{order:-1}
+body.teacherView .controlsPanel{max-width:100%;width:100%}
+body.teacherView .brand .sub{display:none}
+body.teacherView .turnConsole{padding:18px}
+body.teacherView .sq .tag{font-size:clamp(12px,1.3vw,18px)}
+body.teacherView .turnActions button{font-size:clamp(16px,1.6vw,23px)}
+body.teacherView dialog{width:min(1150px,calc(100% - 24px))}
+body.teacherView .qa .q,body.teacherView .qa .a,dialog.largeText .qa .q,dialog.largeText .qa .a{font-size:clamp(22px,3vw,36px);line-height:1.55}
+body.teacherView .modalActions button{font-size:clamp(17px,1.6vw,23px)}
+@media(max-width:480px){.headerControls{width:100%;gap:6px}.headerControls button,.headerControls .linkBtn{font-size:13px;padding:7px}.classScore{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -131,6 +150,9 @@ dialog::backdrop{background:#122535b8}
     </div>
     <div class="row headerControls">
       <a class="linkBtn" href="instructions.html">Οδηγίες</a>
+      <button id="teacherMode" type="button" aria-pressed="false">Προβολή τάξης</button>
+      <button id="fullscreen" type="button" aria-pressed="false">Πλήρης οθόνη</button>
+      <span class="srOnly" id="viewStatus" role="status"></span>
       
     </div>
   </div>
@@ -193,6 +215,7 @@ dialog::backdrop{background:#122535b8}
 
           </div>
         </details>
+        <details class="settings" id="teamSettings"><summary>Ονομασία ομάδων</summary><p class="hint">Προαιρετικά ονόματα για τους ενεργούς παίκτες. Αποφύγετε προσωπικά στοιχεία μαθητών.</p><div id="teamInputs" class="settingsBody"><div class="row" id="teamRow0"><label for="teamName0">Ομάδα 1</label><input id="teamName0" type="text" maxlength="40" autocomplete="off" placeholder="Ιστορική μορφή"></div><div class="row" id="teamRow1"><label for="teamName1">Ομάδα 2</label><input id="teamName1" type="text" maxlength="40" autocomplete="off" placeholder="Ιστορική μορφή"></div><div class="row" id="teamRow2"><label for="teamName2">Ομάδα 3</label><input id="teamName2" type="text" maxlength="40" autocomplete="off" placeholder="Ιστορική μορφή"></div><div class="row" id="teamRow3"><label for="teamName3">Ομάδα 4</label><input id="teamName3" type="text" maxlength="40" autocomplete="off" placeholder="Ιστορική μορφή"></div><div class="row" id="teamRow4"><label for="teamName4">Ομάδα 5</label><input id="teamName4" type="text" maxlength="40" autocomplete="off" placeholder="Ιστορική μορφή"></div><div class="row" id="teamRow5"><label for="teamName5">Ομάδα 6</label><input id="teamName5" type="text" maxlength="40" autocomplete="off" placeholder="Ιστορική μορφή"></div><button id="applyTeams" type="button" disabled>Εφαρμογή ονομάτων</button><p id="teamStatus" role="status" class="hint"></p></div></details>
         <p id="loadStatus" role="status" class="hint">Φόρτωση καρτών…</p>
         <p id="storageStatus" role="status" class="hint"></p>
 
@@ -214,6 +237,7 @@ dialog::backdrop{background:#122535b8}
         <div class="dieBox" id="dieBox"><span>Ζάρι</span><b id="dieValue">—</b></div>
         <div class="turnActions"><button id="roll" class="primary" disabled>Ρίξε ζάρι</button><button id="endTurn" disabled>Τέλος σειράς</button></div>
       </div>
+      <section id="classScore" class="classScore" aria-label="Συγκεντρωτική βαθμολογία" hidden></section>
       <p class="hint" id="turnHint">Ρίξτε το ζάρι για να ξεκινήσει η σειρά.</p>
       <section id="gameResults" class="results" aria-labelledby="resultsHeading" hidden><h3 id="resultsHeading">Τελική κατάταξη</h3><div id="ranking"></div><p>Για νέα παρτίδα χρησιμοποιήστε τις ρυθμίσεις παιχνιδιού.</p></section>
       <div class="boardLegend" id="boardLegend" aria-label="Υπόμνημα ταμπλό"><span>Αφετηρία</span><span>Ερώτηση / γεγονός</span><span>Μικτή επανάληψη</span><span>Τρέχουσα θέση</span></div>
@@ -235,6 +259,7 @@ dialog::backdrop{background:#122535b8}
     <h2 id="cardTitle">Κάρτα</h2>
     <div class="meta" id="cardMeta"></div>
     <div id="cardTimer" class="cardTimer" hidden></div>
+    <div class="cardTools"><button id="textSize" type="button" aria-pressed="false">Μεγάλο κείμενο</button><button id="pauseTimer" type="button" hidden>Παύση χρόνου</button></div>
 
     <div class="qa">
       <div class="q" id="cardQ"></div>
