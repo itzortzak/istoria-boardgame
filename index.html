@@ -134,6 +134,19 @@ body.teacherView dialog{width:min(1150px,calc(100% - 24px))}
 body.teacherView .qa .q,body.teacherView .qa .a,dialog.largeText .qa .q,dialog.largeText .qa .a{font-size:clamp(22px,3vw,36px);line-height:1.55}
 body.teacherView .modalActions button{font-size:clamp(17px,1.6vw,23px)}
 @media(max-width:480px){.headerControls{width:100%;gap:6px}.headerControls button,.headerControls .linkBtn{font-size:13px;padding:7px}.classScore{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ .reportPanel{max-width:1544px;margin:0 auto 20px;width:calc(100% - 24px)}
+.reportControls{margin-bottom:10px}
+.reportControls select{max-width:100%;min-width:0}
+#statsSummary{font-size:clamp(18px,2.4vw,25px);font-weight:750;margin:12px 0}
+.statsTable{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;margin:8px 0 18px}
+.statsTable caption{text-align:left;font-size:16px;font-weight:750;margin:8px 0}
+.statsTable th,.statsTable td{padding:8px 5px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}
+.statsTable th:first-child,.statsTable td:first-child{text-align:left;width:42%}
+.statsTable thead{background:#edf3f4}
+#mistakesList{max-height:350px;overflow:auto}
+.mistakeItem{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:480px){.statsTable{font-size:12px}.statsTable th,.statsTable td{padding:6px 2px}.reportControls button{flex:1;min-width:0}}
+@media print{body{background:white;color:black}body>header,body>.wrap,body>.skipLink,body>.app-citation,body>dialog,.reportControls,#mistakesDetails{display:none!important}.reportPanel{width:100%;max-width:none;margin:0;border:0;box-shadow:none}.statsTable{break-inside:avoid}.reportPanel .hd,.reportPanel .bd{padding:6px}#statsSummary{font-size:18px}}
 </style>
 </head>
 <body>
@@ -150,6 +163,7 @@ body.teacherView .modalActions button{font-size:clamp(17px,1.6vw,23px)}
     </div>
     <div class="row headerControls">
       <a class="linkBtn" href="instructions.html">Οδηγίες</a>
+      <a class="linkBtn" href="#learningReport">Αποτελέσματα</a>
       <button id="teacherMode" type="button" aria-pressed="false">Προβολή τάξης</button>
       <button id="fullscreen" type="button" aria-pressed="false">Πλήρης οθόνη</button>
       <span class="srOnly" id="viewStatus" role="status"></span>
@@ -247,6 +261,27 @@ body.teacherView .modalActions button{font-size:clamp(17px,1.6vw,23px)}
   </main>
 </div>
 
+<section class="panel reportPanel" id="learningReport" aria-labelledby="reportTitle">
+  <div class="hd"><h2 class="t" id="reportTitle">Μαθησιακή ανατροφοδότηση</h2><span class="muted">Τρέχουσα παρτίδα</span></div>
+  <div class="bd">
+    <div class="row reportControls"><label for="statsPlayer">Προβολή:</label><select id="statsPlayer"><option value="ALL">Όλες οι ομάδες</option></select><button id="exportStats" disabled>Εξαγωγή CSV</button><button id="printStats" disabled>Εκτύπωση δελτίου</button></div>
+    <p id="statsSummary" role="status">Δεν έχουν καταγραφεί απαντήσεις.</p>
+    <p id="statsNotice" class="hint">Τα ποσοστά αφορούν μόνο βαθμολογημένες απαντήσεις, όχι τις κινήσεις χωρίς κάρτα. Μικρά δείγματα δεν επαρκούν για ασφαλή διάγνωση μαθησιακών δυσκολιών.</p>
+    <div id="statsTables"></div>
+    <p id="statsFocus" class="hint"></p>
+    <div class="row reportControls"><button id="reviewMistakes" disabled>Επανάληψη λαθών</button><span id="mistakesCount" class="hint"></span></div>
+    <details id="mistakesDetails"><summary>Κάρτες προς επανάληψη</summary><div id="mistakesList"></div></details>
+  </div>
+</section>
+<dialog id="reviewDialog" aria-labelledby="reviewTitle">
+  <div class="modal">
+    <h2 id="reviewTitle">Επανάληψη λαθών</h2>
+    <p id="reviewProgress" class="meta"></p>
+    <div class="qa"><div class="q" id="reviewQuestion"></div><div class="a" id="reviewAnswerBox"><div class="label">Απάντηση</div><div id="reviewAnswer"></div></div></div>
+    <div class="modalActions"><button id="revealReview" class="primary">Δείξε απάντηση</button><button id="nextReview" disabled>Επόμενη κάρτα</button><button id="closeReview">Κλείσιμο</button></div>
+    <p class="hint">Η επανάληψη δεν αλλάζει τη βαθμολογία ούτε τα καταγεγραμμένα αποτελέσματα της παρτίδας.</p>
+  </div>
+</dialog>
 <dialog id="cardDialog" aria-labelledby="cardTitle" aria-describedby="cardQ">
   <div class="modalHero">
     <img id="cardImg" alt="Εικόνα από το σχολικό βιβλίο" />
