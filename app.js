@@ -197,9 +197,12 @@ function buildBoard() {
     const d = document.createElement("div");
     d.className = "sq " + (s.kind || "");
     if (s.kind === "start") d.classList.add("start");
+    if (s.kind !== "start" && !s.chapter) d.classList.add("mixed");
+    d.id = `square-${s.i}`;
+    if (s.chapter) d.style.setProperty("--chapter-color", CHAPTER_COLOR[s.chapter]);
     d.innerHTML = `
       <div class="n">#${s.i}</div>
-      <div class="tag">${s.label}</div>
+      <div class="tag">${s.kind === "start" ? "Αφετηρία" : s.chapter ? `${s.kind === "question" ? "Ερώτηση" : "Γεγονός"} · ${CHAPTER_LABEL[s.chapter].replace("Κεφάλαιο ", "")}` : "Μικτή επανάληψη"}</div>
       <div class="tokens" id="tokens-${s.i}"></div>
     `;
     board.appendChild(d);
@@ -210,13 +213,19 @@ function renderTokens() {
   for (let i=0;i<SQUARES.length;i++) {
     const wrap = byId(`tokens-${i}`);
     if (wrap) wrap.innerHTML = "";
+    const square = byId(`square-${i}`);
+    if (square) {
+      square.classList.toggle("occupied", state.players.some(p => p.pos === i));
+      square.classList.toggle("current", state.players[state.turn]?.pos === i);
+    }
   }
   state.players.forEach((p) => {
     const wrap = byId(`tokens-${p.pos}`);
     if (!wrap) return;
     const t = document.createElement("div");
     t.className = "token";
-    t.style.background = p.color;
+    t.style.borderColor = p.color;
+    t.style.borderWidth = "3px";
     t.textContent = p.short;
     t.title = `${p.name} (πόντοι: ${p.score})`;
     wrap.appendChild(t);
@@ -230,9 +239,9 @@ function renderPlayers() {
     const div = document.createElement("div");
     div.className = "player" + (idx === state.turn ? " active" : "");
     div.innerHTML = `
-      <div class="avatar" style="background:${p.color}">${p.short}</div>
+      <div class="avatar" style="border:3px solid ${p.color}">${p.short}</div>
       <div>
-        <div class="name">${p.name}</div>
+        <div class="name">${p.name}${idx === state.turn ? " · Σειρά" : ""}</div>
         <div class="era">${p.era}</div>
       </div>
       <div class="score">
@@ -358,6 +367,8 @@ function setTurnUI() {
   byId("resetPos").disabled = !ready;
   byId("roll").disabled = !ready || !p || state.rolled || !CARDS.length || !counterPool.length;
   byId("endTurn").disabled = !ready || !p || !state.rolled || pendingUnresolved;
+  byId("turnHint").textContent = !ready ? "Περιμένετε τη φόρτωση της τράπεζας καρτών." : !counterPool.length ? "Δεν υπάρχουν κάρτες για τα επιλεγμένα φίλτρα." : pendingUnresolved ? "Απαντήστε στην κάρτα και καταχωρίστε το αποτέλεσμα." : state.rolled ? "Πατήστε «Τέλος σειράς» για τον επόμενο παίκτη." : "Ρίξτε το ζάρι για να ξεκινήσει η σειρά.";
+  renderTokens();
   renderPlayers();
 }
 
