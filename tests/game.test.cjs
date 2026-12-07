@@ -11,7 +11,7 @@ const key = 'historia_board_state_pages_pkg_v15';
 async function boot({saved, blocked=false, fetchOK=true, approve=true}={}) {
   const elements = new Map();
   function element() {
-    return {value:'', disabled:false, textContent:'', open:false, options:[], style:{}, classList:{add(){},toggle(){}},
+    return {value:'', disabled:false, textContent:'', open:false, options:[], style:{setProperty(){}}, classList:{add(){},toggle(){}},
       addEventListener(){}, prepend(){}, appendChild(e){this.options.push(e)}, removeAttribute(){}, showModal(){this.open=true}, close(){this.open=false},
       set innerHTML(v){this.options=[]}, get innerHTML(){return ''}};
   }
@@ -83,4 +83,15 @@ test('cancel reset protects ongoing game',async()=>{
   g.run('rollDie(); resetPositions(); newGame()');
   assert.equal(g.run('state.players[0].pos'),1);
   assert.ok(g.run('state.pendingCard.code'));
+});
+
+test('board status guidance follows the active turn',async()=>{
+  const g=await boot();
+  assert.match(g.get('turnHint').textContent,/Ρίξτε/);
+  g.run('rollDie()');
+  assert.match(g.get('turnHint').textContent,/Απαντήστε/);
+  g.run('state.pendingCard.answerShown=true; applyResult(true)');
+  assert.match(g.get('turnHint').textContent,/Τέλος σειράς/);
+  g.run('endTurn()');
+  assert.match(g.get('turnHint').textContent,/Ρίξτε/);
 });
