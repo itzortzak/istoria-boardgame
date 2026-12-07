@@ -103,6 +103,17 @@ dialog::backdrop{background:#122535b8}
 @media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr);gap:12px}.boardPanel{order:-1}.topbar{padding:13px}.brand{align-items:flex-start}.logo{flex-basis:32px;height:32px}.logo:after{inset:7px}.sub{font-size:11px}.boardGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.sq{min-height:96px;padding:5px 3px}.sq .tag{font-size:11px}.players{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}}
 @media(max-width:370px){.boardGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.modalActions .row{width:100%}.modalActions button{flex:1}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+#chapterChoices{border:1px solid var(--line);border-radius:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px}
+.chapterCheck{display:flex;align-items:center;gap:4px;min-height:44px;font-weight:650}
+.chapterCheck input{width:19px;height:19px;accent-color:var(--accent)}
+.turnConsole.quiz{grid-template-columns:minmax(0,1fr) auto}
+.results{padding:16px;margin:12px 0;border:1px solid #b8cbd0;border-radius:12px;background:#edf3f4}
+.results h3{margin:0 0 8px}
+#ranking{white-space:pre-line;font-size:17px;font-weight:650}
+.cardTimer{font-weight:750;color:var(--navy);margin:10px 0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#f6f1e7}
+.cardTimer.expired{color:var(--bad);border-color:var(--bad)}
+@media(max-width:1050px){.turnConsole.quiz{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -132,11 +143,16 @@ dialog::backdrop{background:#122535b8}
         <details class="settings" open>
           <summary>Ρυθμίσεις παρτίδας</summary>
           <div class="settingsBody">
+        <p class="hint">Ο τρόπος παιχνιδιού, οι γύροι και το χρονόμετρο εφαρμόζονται με «Νέο παιχνίδι».</p>
+        <div class="row"><label for="gameFormat">Τρόπος παιχνιδιού</label><select id="gameFormat"><option value="board">Κλασικό ταμπλό</option><option value="quiz">Quiz χωρίς ταμπλό</option></select></div>
+        <div class="row"><label for="roundLimit">Διάρκεια (γύροι ανά παίκτη)</label><select id="roundLimit"><option value="0">Ελεύθερη παρτίδα</option><option value="3">Σύντομη · 3 γύροι</option><option value="5">Κανονική · 5 γύροι</option><option value="10">Εκτεταμένη · 10 γύροι</option></select></div>
+        <div class="row"><label for="timerSeconds">Χρονόμετρο ανά απάντηση</label><select id="timerSeconds"><option value="0">Χωρίς όριο</option><option value="20">20 δευτερόλεπτα</option><option value="30">30 δευτερόλεπτα</option><option value="60">60 δευτερόλεπτα</option></select></div>
         <div class="row">
           <label for="mode">Κάρτες</label>
           <select id="mode">
             <option value="bySquare">Ανά κεφάλαιο (ανά τετράγωνο)</option>
-            <option value="randomAll">Τυχαία από όλες</option>
+            <option value="randomAll">Τυχαία από τις επιλεγμένες</option>
+            <option value="balanced">Ισορροπημένα ανά κεφάλαιο</option>
           </select>
         </div>
 
@@ -150,7 +166,7 @@ dialog::backdrop{background:#122535b8}
         </div>
 
         <div class="row">
-          <label for="chapterFilter">Κεφάλαιο</label>
+          <label for="chapterFilter">Κεφάλαια</label>
           <select id="chapterFilter">
             <option value="ALL" selected>Όλα</option>
             <option value="A">Κεφ. Α΄</option>
@@ -163,6 +179,7 @@ dialog::backdrop{background:#122535b8}
           </select>
         </div>
 
+        <fieldset id="chapterChoices" hidden><legend>Επιλέξτε κεφάλαια</legend><label class="chapterCheck"><input type="checkbox" id="chapter-A" checked> Α΄</label><label class="chapterCheck"><input type="checkbox" id="chapter-B" checked> Β΄</label><label class="chapterCheck"><input type="checkbox" id="chapter-C" checked> Γ΄</label><label class="chapterCheck"><input type="checkbox" id="chapter-Δ" checked> Δ΄</label><label class="chapterCheck"><input type="checkbox" id="chapter-Ε" checked> Ε΄</label><label class="chapterCheck"><input type="checkbox" id="chapter-ΣΤ" checked> ΣΤ΄</label><label class="chapterCheck"><input type="checkbox" id="chapter-Ζ" checked> Ζ΄</label></fieldset>
         <div class="row">
           <label for="typeFilter">Τύπος ερώτησης</label>
           <select id="typeFilter">
@@ -189,15 +206,16 @@ dialog::backdrop{background:#122535b8}
   </aside>
 
   <main class="panel boardPanel" id="gameBoard" tabindex="-1">
-    <div class="hd boardHeading"><h2 class="t">Ταμπλό ιστορίας</h2><span class="muted">40 τετράγωνα · 7 κεφάλαια</span></div>
+    <div class="hd boardHeading"><h2 class="t" id="gameHeading">Ταμπλό ιστορίας</h2><span class="muted" id="gameProgress">Ελεύθερη παρτίδα</span></div>
     <div class="bd boardBody">
       <div class="turnConsole">
         <div class="turnInfo"><div id="turnPill" role="status">Σειρά: —</div><div class="progressLine">Κάρτες που εμφανίστηκαν: <b id="usedCount">0</b>/<b id="totalCount">—</b></div></div>
-        <div class="dieBox"><span>Ζάρι</span><b id="dieValue">—</b></div>
+        <div class="dieBox" id="dieBox"><span>Ζάρι</span><b id="dieValue">—</b></div>
         <div class="turnActions"><button id="roll" class="primary" disabled>Ρίξε ζάρι</button><button id="endTurn" disabled>Τέλος σειράς</button></div>
       </div>
       <p class="hint" id="turnHint">Ρίξτε το ζάρι για να ξεκινήσει η σειρά.</p>
-      <div class="boardLegend" aria-label="Υπόμνημα ταμπλό"><span>Αφετηρία</span><span>Ερώτηση / γεγονός</span><span>Μικτή επανάληψη</span><span>Τρέχουσα θέση</span></div>
+      <section id="gameResults" class="results" aria-labelledby="resultsHeading" hidden><h3 id="resultsHeading">Τελική κατάταξη</h3><div id="ranking"></div><p>Για νέα παρτίδα χρησιμοποιήστε τις ρυθμίσεις παιχνιδιού.</p></section>
+      <div class="boardLegend" id="boardLegend" aria-label="Υπόμνημα ταμπλό"><span>Αφετηρία</span><span>Ερώτηση / γεγονός</span><span>Μικτή επανάληψη</span><span>Τρέχουσα θέση</span></div>
       <div class="boardGrid" id="board" aria-label="Ταμπλό 40 τετραγώνων"></div>
       <p class="hint">Σωστή απάντηση: +1 · Λανθασμένη: −1 (ελάχιστο 0).</p>
     </div>
@@ -215,6 +233,7 @@ dialog::backdrop{background:#122535b8}
   <div class="modal">
     <h2 id="cardTitle">Κάρτα</h2>
     <div class="meta" id="cardMeta"></div>
+    <div id="cardTimer" class="cardTimer" hidden></div>
 
     <div class="qa">
       <div class="q" id="cardQ"></div>
