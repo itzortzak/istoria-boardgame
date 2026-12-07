@@ -36,6 +36,18 @@ const assert = require('node:assert/strict');
           assert.match(await page.locator('#turnPill').innerText(),/Μπίσμαρκ/);
           assert.match(await page.locator('#players .player').first().innerText(),/1 πόντοι/);
           if(width===390 || width===1280){
+            await page.locator('#teacherMode').click();
+            assert.ok(await page.locator('body').evaluate(el=>el.classList.contains('teacherView')));
+            assert.ok(await page.locator('#classScore').isVisible());
+            await page.locator('#teamSettings summary').click();
+            await page.locator('#teamName0').fill('Ομάδα Α');
+            await page.locator('#applyTeams').click();
+            assert.match(await page.locator('#classScore').innerText(),/Ομάδα Α/);
+            await page.reload();
+            await page.locator('#roll:enabled').waitFor();
+            assert.ok(await page.locator('#classScore').isVisible());
+            assert.match(await page.locator('#classScore').innerText(),/Ομάδα Α/);
+            await page.locator('#teacherMode').click();
             page.once('dialog',d=>d.accept());
             await page.locator('#gameFormat').selectOption('quiz');
             await page.locator('#roundLimit').selectOption('3');
@@ -48,6 +60,14 @@ const assert = require('node:assert/strict');
             for(let i=0;i<3;i++){
               await page.locator('#roll').click();
               assert.ok(await page.locator('#cardTimer').isVisible());
+              if(i===0){
+                await page.locator('#pauseTimer').click();
+                assert.match(await page.locator('#cardTimer').innerText(),/Παύση/);
+                await page.locator('#textSize').click();
+                assert.equal(await page.locator('#textSize').getAttribute('aria-pressed'),'true');
+                await page.locator('#pauseTimer').click();
+                assert.match(await page.locator('#cardTimer').innerText(),/Χρόνος/);
+              }
               await page.locator('#showAnswer').click();
               await page.locator('#markCorrect').click();
               await page.locator('#closeCard').click();
