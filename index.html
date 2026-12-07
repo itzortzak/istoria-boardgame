@@ -147,6 +147,13 @@ body.teacherView .modalActions button{font-size:clamp(17px,1.6vw,23px)}
 .mistakeItem{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
 @media(max-width:480px){.statsTable{font-size:12px}.statsTable th,.statsTable td{padding:6px 2px}.reportControls button{flex:1;min-width:0}}
 @media print{body{background:white;color:black}body>header,body>.wrap,body>.skipLink,body>.app-citation,body>dialog,.reportControls,#mistakesDetails{display:none!important}.reportPanel{width:100%;max-width:none;margin:0;border:0;box-shadow:none}.statsTable{break-inside:avoid}.reportPanel .hd,.reportPanel .bd{padding:6px}#statsSummary{font-size:18px}}
+/* Keep the feedback section within narrow viewports without clipping its controls. */
+.reportPanel{min-width:0;overflow-wrap:anywhere;overflow:auto}
+.reportPanel .bd,.reportPanel .hd,#statsTables{min-width:0;max-width:100%}
+.reportControls>*{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.statsTable th,.statsTable td{min-width:0;word-break:normal;overflow-wrap:anywhere}
+@media(max-width:480px){.reportControls{display:grid;grid-template-columns:minmax(0,1fr)}.reportControls button,.reportControls select{width:100%}}
+@media print{.reportPanel{overflow:visible}}
 </style>
 </head>
 <body>
