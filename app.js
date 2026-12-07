@@ -40,6 +40,8 @@ let state = {
   pendingCard: null
 };
 let activeCardSession = null;
+let ready = false;
+let storageWarning = false;
 
 function byId(id) { return document.getElementById(id); }
 
@@ -109,22 +111,75 @@ function populateChapterFilter() {
   select.value = available.includes(previous) || previous === "ALL" ? previous : "ALL";
 }
 
+function storageStatus(message) {
+  byId("storageStatus").textContent = message;
+}
 function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  state.settings = {
+    chapter: byId("chapterFilter").value,
+    type: byId("typeFilter").value,
+    mode: byId("mode").value
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (storageWarning) storageStatus("Η τοπική αποθήκευση είναι ξανά διαθέσιμη.");
+    storageWarning = false;
+  } catch (e) {
+    storageWarning = true;
+    storageStatus("Η παρτίδα συνεχίζεται, αλλά δεν αποθηκεύεται στη συσκευή.");
+  }
 }
 
 function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return false;
-    state = JSON.parse(raw);
-    if (!Array.isArray(state.usedCards)) state.usedCards = [];
-    if (!Number.isInteger(state.mixedCursor)) state.mixedCursor = 0;
-    if (!state.pendingCard || typeof state.pendingCard !== "object") state.pendingCard = null;
+    const saved = JSON.parse(raw);
+    if (!saved || !Array.isArray(saved.players) || saved.players.length < 1 || saved.players.length > FIGURES.length) throw Error("Invalid players");
+    const seen = new Set();
+    const players = saved.players.map(p => {
+      const f = FIGURES.find(f => f.id === p?.id);
+      if (!f || seen.has(f.id) || !Number.isInteger(p.pos) || p.pos < 0 || p.pos >= SQUARES.length || !Number.isSafeInteger(p.score) || p.score < 0) throw Error("Invalid player");
+      seen.add(f.id);
+      return {...f, short: playerShort(f), pos: p.pos, score: p.score};
+    });
+    if (!Number.isInteger(saved.turn) || saved.turn < 0 || saved.turn >= players.length) throw Error("Invalid turn");
+    const rolled = saved.rolled === true;
+    const pending = saved.pendingCard;
+    const pendingCard = rolled && pending && typeof pending.code === "string" ? {
+      code: pending.code,
+      chapter: CANONICAL_CHAPTER_ORDER.includes(pending.chapter) ? pending.chapter : null,
+      squareKind: ["Ερώτηση", "Γεγονός", "Μικτή επανάληψη"].includes(pending.squareKind) ? pending.squareKind : "Κάρτα",
+      reviewMode: pending.reviewMode === true,
+      answerShown: pending.answerShown === true || pending.resolved === true,
+      resolved: pending.resolved === true
+    } : null;
+    state = {
+      players, turn: saved.turn, rolled,
+      die: rolled && Number.isInteger(saved.die) && saved.die >= 1 && saved.die <= 6 ? saved.die : null,
+      usedCards: Array.isArray(saved.usedCards) ? [...new Set(saved.usedCards.filter(code => typeof code === "string"))] : [],
+      mixedCursor: Number.isSafeInteger(saved.mixedCursor) && saved.mixedCursor >= 0 ? saved.mixedCursor % CANONICAL_CHAPTER_ORDER.length : 0,
+      pendingCard,
+      settings: saved.settings
+    };
     return true;
   } catch (e) {
+    storageStatus("Δεν ήταν δυνατή η ανάκτηση της παλιάς παρτίδας.");
     return false;
   }
+}
+function restoreSettings() {
+  byId("playersCount").value = String(state.players.length);
+  const settings = state.settings || {};
+  for (const [id, value] of [["chapterFilter", settings.chapter], ["typeFilter", settings.type], ["mode", settings.mode]]) {
+    const select = byId(id);
+    if ([...select.options].some(option => option.value === value)) select.value = value;
+  }
+}
+function playerShort(f) {
+  const shortMap = {"Βενιζέλος":"Β","Μπίσμαρκ":"Μπ","Ουίλσον":"Ο","Ρούζβελτ":"Ρ","Μουσολίνι":"Μ","Γκορμπατσόφ":"Γ"};
+  const last = f.name.split(" ").slice(-1)[0];
+  return (shortMap[last] || last.substring(0,2)).substring(0,2);
 }
 
 function log(msg) {
@@ -239,7 +294,6 @@ function pickFromPool(pool) {
       state.usedCards = state.usedCards.slice(-maxUsed);
     }
   }
-  save();
   return chosen;
 }
 
@@ -300,21 +354,20 @@ function setTurnUI() {
   byId("usedCount").textContent = String(usedCount);
   byId("totalCount").textContent = String(counterPool.length || 0);
 
-  byId("roll").disabled = !p || state.rolled || !CARDS.length || !counterPool.length;
-  byId("endTurn").disabled = !p || !state.rolled || pendingUnresolved;
+  byId("newGame").disabled = !ready;
+  byId("resetPos").disabled = !ready;
+  byId("roll").disabled = !ready || !p || state.rolled || !CARDS.length || !counterPool.length;
+  byId("endTurn").disabled = !ready || !p || !state.rolled || pendingUnresolved;
   renderPlayers();
 }
 
-function newGame() {
-  const count = parseInt(byId("playersCount").value, 10);
-  const shortMap = {
-    "Βενιζέλος":"Β","Μπίσμαρκ":"Μπ","Ουίλσον":"Ο","Ρούζβελτ":"Ρ","Μουσολίνι":"Μ","Γκορμπατσόφ":"Γ"
-  };
-  state.players = FIGURES.slice(0, count).map((f) => {
-    const last = f.name.split(" ").slice(-1)[0];
-    const short = (shortMap[last] || last.substring(0,2)).substring(0,2);
-    return { id:f.id, name:f.name, era:f.era, color:f.color, short, pos:0, score:0 };
-  });
+function newGame(ask = true) {
+  if (!ready) return;
+  if (ask && state.players.length && !confirm("Νέα παρτίδα; Η προηγούμενη πρόοδος θα διαγραφεί.")) return;
+  const count = Math.max(1, Math.min(FIGURES.length, parseInt(byId("playersCount").value, 10) || 5));
+  if (byId("cardDialog").open) byId("cardDialog").close();
+  byId("log").textContent = "";
+  state.players = FIGURES.slice(0, count).map(f => ({...f, short: playerShort(f), pos:0, score:0}));
   state.turn = 0;
   state.die = null;
   state.rolled = false;
@@ -330,6 +383,9 @@ function newGame() {
 }
 
 function resetPositions() {
+  if (!ready || !state.players.length || !confirm("Μηδενισμός θέσεων και βαθμολογίας;")) return;
+  if (byId("cardDialog").open) byId("cardDialog").close();
+  byId("log").textContent = "";
   state.players.forEach(p => { p.pos = 0; p.score = 0; });
   state.turn = 0;
   state.die = null;
@@ -346,7 +402,7 @@ function resetPositions() {
 }
 
 function endTurn() {
-  if (!state.players.length) return;
+  if (!ready || !state.players.length || !state.rolled) return;
   if (state.pendingCard && !state.pendingCard.resolved) return;
 
   state.pendingCard = null;
@@ -482,7 +538,7 @@ function enableMarking() {
 
 function applyResult(isCorrect) {
   const p = state.players[state.turn];
-  if (!p || !state.pendingCard || state.pendingCard.resolved) return;
+  if (!ready || !p || !state.rolled || !state.pendingCard || !state.pendingCard.answerShown || state.pendingCard.resolved) return;
 
   if (isCorrect) {
     p.score += 1;
@@ -513,7 +569,7 @@ function closeCardView() {
 }
 
 function rollDie() {
-  if (!state.players.length) return;
+  if (!ready || !state.players.length || state.rolled || !getCounterPool().length) return;
   const die = Math.floor(Math.random()*6) + 1;
   state.die = die;
   state.rolled = true;
@@ -522,9 +578,7 @@ function rollDie() {
   const from = p.pos;
   p.pos = (p.pos + die) % SQUARES.length;
 
-  save();
   renderTokens();
-  setTurnUI();
 
   const sq = SQUARES[p.pos];
   const sqLabel = sq.chapter ? (CHAPTER_LABEL[sq.chapter] || sq.chapter) : "Μικτή επανάληψη";
@@ -532,6 +586,7 @@ function rollDie() {
 
   if (sq.kind === "question") openCard(sq.chapter, sq.chapter ? "Ερώτηση" : "Μικτή επανάληψη");
   if (sq.kind === "event") openCard(sq.chapter, sq.chapter ? "Γεγονός" : "Μικτή επανάληψη");
+  if (sq.kind === "start") { save(); setTurnUI(); }
 }
 
 byId("showAnswer").addEventListener("click", () => {
@@ -553,21 +608,26 @@ byId("closeCard").addEventListener("click", closeCardView);
 byId("markCorrect").addEventListener("click", () => applyResult(true));
 byId("markWrong").addEventListener("click", () => applyResult(false));
 
-byId("newGame").addEventListener("click", newGame);
+byId("newGame").addEventListener("click", () => newGame());
 byId("resetPos").addEventListener("click", resetPositions);
 byId("roll").addEventListener("click", rollDie);
 byId("endTurn").addEventListener("click", endTurn);
-byId("chapterFilter").addEventListener("change", setTurnUI);
-byId("typeFilter").addEventListener("change", setTurnUI);
-byId("mode").addEventListener("change", setTurnUI);
+for (const id of ["chapterFilter", "typeFilter", "mode"]) {
+  byId(id).addEventListener("change", () => {
+    if (ready) save();
+    setTurnUI();
+  });
+}
 
 (async function init() {
   buildBoard();
   load();
   try {
     const res = await fetch("./cards.json", { cache: "no-store" });
+    if (!res.ok) throw Error("HTTP " + res.status);
     const raw = await res.json();
     CARDS = Array.isArray(raw) ? raw.map(normalizeCard).filter(c => c.code && c.q && c.a) : [];
+    if (!CARDS.length) throw Error("Empty card bank");
   } catch (e) {
     CARDS = [];
     log(`<span class="muted">Σφάλμα:</span> δεν φόρτωσαν οι κάρτες. Βεβαιώσου ότι υπάρχει το αρχείο <b>cards.json</b>.`);
@@ -575,8 +635,20 @@ byId("mode").addEventListener("change", setTurnUI);
 
   populateChapterFilter();
 
-  if (!state.players || !state.players.length) {
-    newGame();
+  ready = CARDS.length > 0;
+  byId("loadStatus").textContent = ready ? "Οι κάρτες φορτώθηκαν (" + CARDS.length + ")." : "Αποτυχία φόρτωσης καρτών. Δοκιμάστε ανανέωση της σελίδας.";
+  if (!ready) {
+    renderTokens();
+    setTurnUI();
+    return;
+  }
+  const knownCodes = new Set(CARDS.map(card => card.code));
+  state.usedCards = state.usedCards.filter(code => knownCodes.has(code));
+  if (!state.players.length) {
+    newGame(false);
+  } else {
+    restoreSettings();
+    storageStatus("Η αποθηκευμένη παρτίδα ανακτήθηκε.");
   }
   renderTokens();
   renderPlayers();
