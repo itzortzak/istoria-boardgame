@@ -6,9 +6,11 @@
 <title>Istoria Boardgame | Οδηγίες και κανόνες</title>
 <style>
 :root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f6f1e7;color:#172e40;font:17px/1.65 system-ui,-apple-system,Segoe UI,Arial,sans-serif}header{background:#172e40;color:#fff;border-bottom:4px solid #bc9b61}.topbar{max-width:1100px;margin:auto;padding:20px;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}.brand{flex:1;min-width:0}h1{font:700 clamp(25px,4vw,36px)/1.2 Georgia,serif;margin:0 0 8px}.sub{color:#dce4e9;font-size:13px;overflow-wrap:anywhere}.linkBtn{display:inline-flex;align-items:center;min-height:44px;background:white;color:#172e40;border-radius:8px;padding:8px 14px;text-decoration:none;font-weight:700}.wrap{max-width:900px;margin:20px auto;padding:0 12px}.panel{background:white;border:1px solid #d5d0c6;padding:clamp(16px,4vw,36px);border-radius:14px}h2{font-size:25px;margin-top:0}h3{font-size:20px;margin-top:1.6em}.note{background:#edf3f4;border-left:4px solid #225c73;padding:12px 16px;margin:15px 0;overflow-wrap:anywhere}li{margin:5px 0}:focus-visible{outline:3px solid #bc7717;outline-offset:3px}@media(max-width:600px){.topbar{padding:14px}.wrap{margin:12px auto}ol,ul{padding-left:24px}}
+.skipLink{position:absolute;top:8px;left:8px;padding:10px;background:white;color:#172e40;transform:translateY(-160%);z-index:20}.skipLink:focus{transform:none}:focus-visible{outline:3px solid #185e88;outline-offset:3px}header :focus-visible{outline-color:#f7d99b}a{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
+<a class="skipLink" href="#guide">Μετάβαση στις οδηγίες</a>
 <header>
   <div class="topbar">
     <div class="brand">
@@ -22,10 +24,10 @@
   </div>
 </header>
 
-<div class="wrap">
+<main class="wrap" id="guide" tabindex="-1">
   <div class="panel">
     <h2>Πώς χρησιμοποιείται το παιχνίδι</h2>
-    <p>Το ψηφιακό επιτραπέζιο παιχνίδι λειτουργεί ως εργαλείο επανάληψης για την ύλη που καλύπτει το τρέχον <b>cards.json</b>. Οι παίκτες μετακινούνται στο ταμπλό με ρίψη ζαριού και απαντούν σε κάρτες ερωτήσεων που έχουν ήδη ελεγχθεί ως προς ερώτηση, απάντηση, σελίδα και chapter metadata.</p>
+    <p>Το ψηφιακό επιτραπέζιο παιχνίδι λειτουργεί ως εργαλείο επανάληψης για την ύλη που καλύπτει το τρέχον <b>cards.json</b>. Οι παίκτες μετακινούνται στο ταμπλό με ρίψη ζαριού και απαντούν σε κάρτες ερωτήσεων που έχουν ήδη ελεγχθεί ως προς ερώτηση, απάντηση, σελίδα και μεταδεδομένα κεφαλαίου.</p>
 
     <h3>Βασική προετοιμασία</h3>
     <ol>
@@ -73,14 +75,14 @@
       <li>Ατομικό παιχνίδι για επανάληψη στο σπίτι.</li>
       <li>Ομαδικό παιχνίδι στην τάξη με 2–6 παίκτες ή ομάδες.</li>
       <li>Στοχευμένη επανάληψη με επιλογή συγκεκριμένου κεφαλαίου.</li>
-      <li>Στοχευμένη επανάληψη μόνο με Σωστό/Λάθος, μόνο με Ορισμούς ή μόνο με MCQ.</li>
+      <li>Στοχευμένη επανάληψη μόνο με Σωστό/Λάθος, μόνο με ορισμούς ή μόνο με ερωτήσεις πολλαπλής επιλογής.</li>
       <li>Γρήγορη προφορική αξιολόγηση πριν από διαγώνισμα.</li>
     </ul>
 
     <h3>Προτεινόμενοι κανόνες για τον εκπαιδευτικό</h3>
     <ul>
       <li>Ο εκπαιδευτικός ή ένας συντονιστής αναλαμβάνει την τελική επιβεβαίωση των απαντήσεων.</li>
-      <li>Η σειρά δεν μπορεί να ολοκληρωθεί αν η κάρτα δεν βαθμολογηθεί· αυτό πλέον επιβάλλεται και από η ίδια η εφαρμογή.</li>
+      <li>Η σειρά δεν μπορεί να ολοκληρωθεί αν η κάρτα δεν βαθμολογηθεί· αυτό πλέον επιβάλλεται και από την ίδια την εφαρμογή.</li>
       <li>Οι παίκτες μπορούν να απαντούν ατομικά ή μετά από σύντομη ομαδική διαβούλευση.</li>
       <li>Σε περίπτωση αμφισβήτησης, υπερισχύει η διατύπωση της κάρτας και η ένδειξη της αντίστοιχης σελίδας του σχολικού βιβλίου.</li>
       <li>Μπορεί να οριστεί χρονικό όριο ανά απάντηση, π.χ. 20–30 δευτερόλεπτα.</li>
@@ -96,6 +98,6 @@
       Το παιχνίδι είναι σχεδιασμένο για επανάληψη και εμπέδωση της εξεταστέας ύλης. Οι κάρτες ακολουθούν τη λογική του σχολικού εγχειριδίου, έχουν αποδιπλοποιηθεί, και παραπέμπουν στις σχετικές σελίδες για άμεσο έλεγχο.
     </div>
   </div>
-</div>
+</main>
 </body>
 </html>
