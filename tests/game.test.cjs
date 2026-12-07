@@ -11,19 +11,19 @@ const key = 'historia_board_state_pages_pkg_v15';
 async function boot({saved, blocked=false, fetchOK=true, approve=true}={}) {
   const elements = new Map();
   function element() {
-    return {value:'', disabled:false, textContent:'', open:false, options:[], style:{setProperty(){}}, classList:{add(){},toggle(){}},
+    return {value:'', disabled:false, textContent:'', open:false, options:[], checked:true, hidden:false, style:{setProperty(){}}, classList:{add(){},toggle(){}},
       addEventListener(){}, prepend(){}, appendChild(e){this.options.push(e)}, removeAttribute(){}, showModal(){this.open=true}, close(){this.open=false},
       set innerHTML(v){this.options=[]}, get innerHTML(){return ''}};
   }
   for(const id of ids) elements.set(id,element());
   const get=id=>elements.get(id)||null;
-  for(const [id, values, initial] of [['mode',['bySquare','randomAll'],'bySquare'],['chapterFilter',['ALL'],'ALL'],['typeFilter',['ALL','Ορισμός'],'ALL'],['playersCount',['1','2','3','4','5','6'],'5']]) {
+  for(const [id, values, initial] of [['mode',['bySquare','randomAll','balanced'],'bySquare'],['chapterFilter',['ALL'],'ALL'],['typeFilter',['ALL','Ορισμός'],'ALL'],['playersCount',['1','2','3','4','5','6'],'5']]) {
     get(id).options=values.map(value=>({value})); get(id).value=initial;
   }
   let raw = saved===undefined ? null : JSON.stringify(saved);
   const localStorage={getItem(){if(blocked)throw Error('blocked');return raw},setItem(k,v){if(blocked)throw Error('blocked');assert.equal(k,key);raw=v}};
   const math=Object.create(Math); math.random=()=>0;
-  const context=vm.createContext({document:{getElementById:get,createElement:element},localStorage,Math:math,confirm:()=>approve,fetch:async()=>({ok:fetchOK,status:503,json:async()=>cards})});
+  const context=vm.createContext({document:{getElementById:get,createElement:element},localStorage,setInterval:()=>1,clearInterval:()=>{},Math:math,confirm:()=>approve,fetch:async()=>({ok:fetchOK,status:503,json:async()=>cards})});
   await vm.runInContext(source,context);
   return {run:code=>vm.runInContext(code,context),get,stored:()=>JSON.parse(raw)};
 }
@@ -94,4 +94,44 @@ test('board status guidance follows the active turn',async()=>{
   assert.match(g.get('turnHint').textContent,/Τέλος σειράς/);
   g.run('endTurn()');
   assert.match(g.get('turnHint').textContent,/Ρίξτε/);
+});
+
+test('quiz has equal round limits and survives reload',async()=>{
+  let g=await boot();
+  g.run('byId("gameFormat").value="quiz"; byId("roundLimit").value="3"; byId("playersCount").value="2"; newGame(false)');
+  assert.equal(g.get('board').hidden,true);
+  for(let i=0;i<6;i++){
+    g.run('rollDie(); state.pendingCard.answerShown=true; applyResult(true); endTurn()');
+    if(i===2)g=await boot({saved:g.stored()});
+  }
+  assert.equal(g.run('state.completedTurns'),6);
+  assert.equal(g.run('state.finished'),true);
+  assert.equal(g.run('state.players.every(p=>p.score===3&&p.pos===0)'),true);
+  assert.equal(g.get('gameResults').hidden,false);
+  assert.equal(g.get('roll').disabled,true);
+  assert.equal(g.get('ranking').textContent.split('\n').every(l=>l.startsWith('1.')),true);
+  g=await boot({saved:g.stored()});
+  assert.equal(g.get('gameResults').hidden,false);
+});
+test('balanced multi-chapter selection and no repeated cards',async()=>{
+  const g=await boot();
+  g.run('byId("chapterFilter").value="MULTI"; for(const ch of CANONICAL_CHAPTER_ORDER) byId("chapter-"+ch).checked=["A","Ζ"].includes(ch); byId("mode").value="balanced";');
+  const picks=JSON.parse(g.run('JSON.stringify(Array.from({length:10},()=>pickCard(null)))'));
+  assert.deepEqual(picks.map(c=>c.prefix),Array.from({length:10},(_,i)=>i%2?"Ζ":"A"));
+  assert.equal(new Set(picks.map(c=>c.code)).size,10);
+  g.run('for(const ch of CANONICAL_CHAPTER_ORDER) byId("chapter-"+ch).checked=false; setTurnUI()');
+  assert.equal(g.get('roll').disabled,true);
+});
+test('timer is advisory and survives reload',async()=>{
+  let g=await boot();
+  g.run('byId("timerSeconds").value="20"; newGame(false); rollDie()');
+  assert.equal(g.get('cardTimer').hidden,false);
+  const deadline=g.run('state.pendingCard.deadline');
+  g=await boot({saved:g.stored()});
+  assert.equal(g.run('state.pendingCard.deadline'),deadline);
+  g.run('state.pendingCard.deadline=Date.now()-1; updateCardTimer()');
+  assert.match(g.get('cardTimer').textContent,/έληξε/);
+  assert.equal(g.run('state.pendingCard.resolved'),false);
+  g.run('state.pendingCard.answerShown=true; applyResult(true)');
+  assert.equal(g.run('state.players[0].score'),1);
 });
