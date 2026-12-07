@@ -3,77 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Οδηγίες και κανόνες παιχνιδιού v15</title>
+<title>Istoria Boardgame | Οδηγίες και κανόνες</title>
 <style>
-  :root {
-    --navy: #0a2540;
-    --paper: #f7f2ea;
-    --line: rgba(10,37,64,0.18);
-    --shadow: 0 10px 30px rgba(2,6,23,0.18);
-    --radius: 16px;
-    --accent: #0ea5e9;
-    --accent2: #c79a2b;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-    color: var(--navy);
-    background:
-      radial-gradient(1200px 700px at 20% 0%, rgba(14,165,233,0.18), transparent 60%),
-      radial-gradient(1000px 700px at 95% 15%, rgba(199,154,43,0.16), transparent 60%),
-      linear-gradient(180deg, var(--paper), #ffffff 70%);
-  }
-  header {
-    position: sticky; top: 0; z-index: 10;
-    background: rgba(247,242,234,0.92);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--line);
-  }
-  .topbar {
-    display:flex; align-items:center; justify-content:space-between; gap:12px;
-    padding: 12px 16px;
-  }
-  .brand { display:flex; align-items:center; gap:10px; }
-  .logo {
-    width: 36px; height: 36px; border-radius: 12px;
-    background: conic-gradient(from 180deg, var(--accent), var(--accent2), var(--accent));
-    box-shadow: 0 6px 18px rgba(2,6,23,0.14);
-  }
-  .brand h1 { font-size: 16px; margin: 0; }
-  .sub { margin-top: 4px; color: rgba(10,37,64,0.7); font-size: 12px; line-height: 1.45; max-width: 980px; }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 18px; }
-  .panel {
-    background: rgba(255,255,255,0.85);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 18px;
-  }
-  h2 { margin: 0 0 10px 0; font-size: 18px; }
-  h3 { margin: 18px 0 8px 0; font-size: 15px; }
-  p, li { line-height: 1.6; font-size: 14px; }
-  ul, ol { margin: 8px 0 0 20px; }
-  a.linkBtn {
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    text-decoration:none;
-    background: rgba(247,242,234,0.85);
-    border: 1px solid rgba(10,37,64,0.22);
-    color: var(--navy);
-    border-radius: 12px;
-    padding: 9px 12px;
-    font-size: 13px;
-  }
-  .note {
-    margin-top: 16px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    border: 1px solid rgba(10,37,64,0.14);
-    background: rgba(247,242,234,0.7);
-    font-size: 13px;
-  }
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f6f1e7;color:#172e40;font:17px/1.65 system-ui,-apple-system,Segoe UI,Arial,sans-serif}header{background:#172e40;color:#fff;border-bottom:4px solid #bc9b61}.topbar{max-width:1100px;margin:auto;padding:20px;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}.brand{flex:1;min-width:0}h1{font:700 clamp(25px,4vw,36px)/1.2 Georgia,serif;margin:0 0 8px}.sub{color:#dce4e9;font-size:13px;overflow-wrap:anywhere}.linkBtn{display:inline-flex;align-items:center;min-height:44px;background:white;color:#172e40;border-radius:8px;padding:8px 14px;text-decoration:none;font-weight:700}.wrap{max-width:900px;margin:20px auto;padding:0 12px}.panel{background:white;border:1px solid #d5d0c6;padding:clamp(16px,4vw,36px);border-radius:14px}h2{font-size:25px;margin-top:0}h3{font-size:20px;margin-top:1.6em}.note{background:#edf3f4;border-left:4px solid #225c73;padding:12px 16px;margin:15px 0;overflow-wrap:anywhere}li{margin:5px 0}:focus-visible{outline:3px solid #bc7717;outline-offset:3px}@media(max-width:600px){.topbar{padding:14px}.wrap{margin:12px auto}ol,ul{padding-left:24px}}
 </style>
 </head>
 <body>
@@ -101,12 +33,13 @@
       <li>Πατάτε «Νέο παιχνίδι» για αρχικοποίηση.</li>
       <li>Ο πρώτος παίκτης πατά «Ρίξε ζάρι».</li>
       <li>Ανάλογα με το τετράγωνο στο οποίο καταλήγει, εμφανίζεται κάρτα ερώτησης.</li>
-      <li>Προαιρετικά ενεργοποιείτε φίλτρο κεφαλαίου ή/και φίλτρο τύπου ερώτησης για στοχευμένη επανάληψη. Το φίλτρο κεφαλαίου εμφανίζει μόνο τα chapters που υπάρχουν πραγματικά στο τρέχον card bank.</li>
+      <li>Προαιρετικά ενεργοποιείτε φίλτρο κεφαλαίου ή/και φίλτρο τύπου ερώτησης για στοχευμένη επανάληψη. Το φίλτρο εμφανίζει μόνο τα κεφάλαια που υπάρχουν στην τράπεζα καρτών.</li>
     </ol>
 
 
 
-    <h3>Τύποι καρτών</h3>
+    <h3>Πλοήγηση και συνέχεια παρτίδας</h3><p>Τα βασικά χειριστήρια (ζάρι και τέλος σειράς) βρίσκονται πάνω από το ταμπλό. Το περίγραμμα επισημαίνει τη θέση του παίκτη που έχει σειρά. Οι ρυθμίσεις και το ιστορικό μπορούν να συμπτυχθούν. Η παρτίδα και τα φίλτρα αποθηκεύονται στον ίδιο φυλλομετρητή όταν επιτρέπεται η τοπική αποθήκευση. Σε κινητό το ταμπλό εμφανίζεται πριν από τις ρυθμίσεις.</p>
+<h3>Τύποι καρτών</h3>
     <ul>
       <li><strong>Σωστό/Λάθος:</strong> ο παίκτης κρίνει αν η πρόταση είναι ορθή.</li>
       <li><strong>Ορισμός:</strong> ο παίκτης δίνει σύντομο ορισμό ιστορικού όρου.</li>
@@ -141,7 +74,7 @@
     <h3>Προτεινόμενοι κανόνες για τον εκπαιδευτικό</h3>
     <ul>
       <li>Ο εκπαιδευτικός ή ένας συντονιστής αναλαμβάνει την τελική επιβεβαίωση των απαντήσεων.</li>
-      <li>Η σειρά δεν μπορεί να ολοκληρωθεί αν η κάρτα δεν βαθμολογηθεί· αυτό πλέον επιβάλλεται και από το ίδιο το app.</li>
+      <li>Η σειρά δεν μπορεί να ολοκληρωθεί αν η κάρτα δεν βαθμολογηθεί· αυτό πλέον επιβάλλεται και από η ίδια η εφαρμογή.</li>
       <li>Οι παίκτες μπορούν να απαντούν ατομικά ή μετά από σύντομη ομαδική διαβούλευση.</li>
       <li>Σε περίπτωση αμφισβήτησης, υπερισχύει η διατύπωση της κάρτας και η ένδειξη της αντίστοιχης σελίδας του σχολικού βιβλίου.</li>
       <li>Μπορεί να οριστεί χρονικό όριο ανά απάντηση, π.χ. 20–30 δευτερόλεπτα.</li>
