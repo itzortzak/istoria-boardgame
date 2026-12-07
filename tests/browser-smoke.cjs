@@ -16,7 +16,8 @@ const assert = require('node:assert/strict');
           assert.equal(await page.locator('#board .sq').count(),40);
           assert.equal(await page.locator('#board .current').count(),1);
           assert.equal(await page.locator('#board .token').count(),5);
-          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1), 'Page overflow at '+width);
+          const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(e=>e.tagName+'.'+e.className)}));
+          assert.ok(overflow.scroll<=overflow.width+1,'Page overflow: '+JSON.stringify(overflow));
           await page.locator('#roll').click();
           await page.locator('#cardDialog[open]').waitFor();
           assert.ok(await page.locator('#cardQ').innerText());
@@ -34,6 +35,28 @@ const assert = require('node:assert/strict');
           await page.locator('#roll:enabled').waitFor();
           assert.match(await page.locator('#turnPill').innerText(),/Μπίσμαρκ/);
           assert.match(await page.locator('#players .player').first().innerText(),/1 πόντοι/);
+          if(width===390 || width===1280){
+            page.once('dialog',d=>d.accept());
+            await page.locator('#gameFormat').selectOption('quiz');
+            await page.locator('#roundLimit').selectOption('3');
+            await page.locator('#playersCount').selectOption('1');
+            await page.locator('#chapterFilter').selectOption('MULTI');
+            await page.locator('#chapter-A').uncheck();
+            await page.locator('#timerSeconds').selectOption('20');
+            await page.locator('#newGame').click();
+            assert.ok(await page.locator('#board').isHidden());
+            for(let i=0;i<3;i++){
+              await page.locator('#roll').click();
+              assert.ok(await page.locator('#cardTimer').isVisible());
+              await page.locator('#showAnswer').click();
+              await page.locator('#markCorrect').click();
+              await page.locator('#closeCard').click();
+              await page.locator('#endTurn').click();
+            }
+            assert.ok(await page.locator('#gameResults').isVisible());
+            assert.match(await page.locator('#ranking').innerText(),/3 πόντοι/);
+            assert.ok(await page.locator('#roll').isDisabled());
+          }
           assert.deepEqual(errors,[]);
           console.log(name+' '+width+'px PASS');
         } finally { await context.close(); }
