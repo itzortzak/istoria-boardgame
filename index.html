@@ -3,274 +3,215 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Ιστορία Νεότερου & Σύγχρονου Κόσμου — Web Board Game v15</title>
+<title>Istoria Boardgame | Ιστορία Γ΄ Λυκείου</title>
 <style>
-  :root {
-    --navy: #0a2540;
-    --paper: #f7f2ea;
-    --line: rgba(10,37,64,0.18);
-    --shadow: 0 10px 30px rgba(2,6,23,0.18);
-    --radius: 16px;
-    --accent: #0ea5e9;
-    --accent2: #c79a2b;
-    --good: #22c55e;
-    --bad: #ef4444;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-    color: var(--navy);
-    background:
-      radial-gradient(1200px 700px at 20% 0%, rgba(14,165,233,0.18), transparent 60%),
-      radial-gradient(1000px 700px at 95% 15%, rgba(199,154,43,0.16), transparent 60%),
-      linear-gradient(180deg, var(--paper), #ffffff 70%);
-  }
-  header {
-    position: sticky; top: 0; z-index: 10;
-    background: rgba(247,242,234,0.86);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--line);
-  }
-  .topbar {
-    display:flex; align-items:center; justify-content:space-between; gap:12px;
-    padding: 12px 16px;
-  }
-  .brand { display:flex; align-items:center; gap:10px; }
-  .logo {
-    width: 36px; height: 36px; border-radius: 12px;
-    background: conic-gradient(from 180deg, var(--accent), var(--accent2), var(--accent));
-    box-shadow: 0 6px 18px rgba(2,6,23,0.14);
-  }
-  .brand h1 { font-size: 14px; margin: 0; letter-spacing: 0.2px; }
-  .brand .sub { margin-top: 2px; color: rgba(10,37,64,0.65); font-size: 12px; }
 
-  .wrap {
-    display:grid; grid-template-columns: 380px 1fr; gap: 14px; padding: 14px;
-  }
-  @media (max-width: 1100px) { .wrap { grid-template-columns: 1fr; } }
-
-  .panel {
-    background: rgba(255,255,255,0.80);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-  }
-  .panel .hd {
-    padding: 12px;
-    border-bottom: 1px solid var(--line);
-    display:flex; align-items:center; justify-content:space-between; gap:10px;
-  }
-  .panel .hd .t { font-weight: 900; font-size: 13px; letter-spacing: 0.2px; }
-  .panel .bd { padding: 12px; }
-
-  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  .grid { display:grid; gap:10px; }
-  label { font-size: 12px; color: rgba(10,37,64,0.70); }
-  select, button {
-    background: rgba(247,242,234,0.85);
-    border: 1px solid rgba(10,37,64,0.22);
-    color: var(--navy);
-    border-radius: 12px;
-    padding: 9px 10px;
-    font-size: 13px;
-    outline:none;
-  }
-  button { cursor:pointer; transition: transform .06s ease; }
-  button:active { transform: translateY(1px); }
-  button.primary {
-    border-color: rgba(14,165,233,0.45);
-    background: linear-gradient(180deg, rgba(14,165,233,0.18), rgba(14,165,233,0.08));
-  }
-  button.good {
-    border-color: rgba(34,197,94,0.45);
-    background: linear-gradient(180deg, rgba(34,197,94,0.16), rgba(34,197,94,0.07));
-  }
-  button.bad {
-    border-color: rgba(239,68,68,0.45);
-    background: linear-gradient(180deg, rgba(239,68,68,0.14), rgba(239,68,68,0.06));
-  }
-  button:disabled { opacity:.55; cursor:not-allowed; }
-
-  a.linkBtn {
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    text-decoration:none;
-    background: rgba(247,242,234,0.85);
-    border: 1px solid rgba(10,37,64,0.22);
-    color: var(--navy);
-    border-radius: 12px;
-    padding: 9px 10px;
-    font-size: 13px;
-    outline:none;
-  }
-  a.linkBtn:hover {
-    background: rgba(14,165,233,0.08);
-  }
-
-
-  .pill {
-    display:inline-flex; align-items:center; gap:8px;
-    padding: 6px 10px; border-radius: 999px;
-    border: 1px solid rgba(10,37,64,0.20);
-    background: rgba(247,242,234,0.70);
-    font-size: 12px;
-  }
-  .muted { color: rgba(10,37,64,0.65); }
-
-  .players { display:grid; gap:8px; }
-  .player {
-    border: 1px solid rgba(10,37,64,0.16);
-    border-radius: 14px;
-    background: rgba(247,242,234,0.50);
-    padding: 10px;
-    display:flex; gap:10px; align-items:center;
-  }
-  .player.active { outline: 2px solid rgba(14,165,233,0.40); background: rgba(14,165,233,0.06); }
-  .avatar {
-    width: 42px; height: 42px; border-radius: 16px;
-    display:grid; place-items:center;
-    color:white; font-weight:900;
-    box-shadow: 0 10px 18px rgba(2,6,23,0.14);
-  }
-  .player .name { font-weight:900; font-size: 13px; line-height:1.1; }
-  .player .era { font-size:12px; color: rgba(10,37,64,0.65); margin-top:2px; }
-  .player .score { margin-left:auto; font-size:12px; text-align:right; }
-
-  .boardGrid {
-    display:grid;
-    grid-template-columns: repeat(10, minmax(54px, 1fr));
-    gap: 10px;
-  }
-  @media (max-width: 900px) { .boardGrid { grid-template-columns: repeat(5, minmax(54px, 1fr)); } }
-  .sq {
-    position:relative;
-    min-height: 66px;
-    border-radius: 16px;
-    border: 1px solid rgba(10,37,64,0.18);
-    background: linear-gradient(180deg, rgba(255,255,255,0.55), rgba(247,242,234,0.70));
-    overflow:hidden;
-  }
-  .sq.start {
-    border-color: rgba(34,197,94,0.45);
-    background: linear-gradient(180deg, rgba(34,197,94,0.13), rgba(247,242,234,0.80));
-  }
-  .sq.question { border-color: rgba(14,165,233,0.35); }
-  .sq.event { border-color: rgba(199,154,43,0.35); }
-  .sq .n { position:absolute; top:8px; left:10px; font-size:11px; color: rgba(10,37,64,0.55); font-weight:800; }
-  .sq .tag { position:absolute; left:10px; right:10px; top:26px; font-size:11px; color: rgba(10,37,64,0.82); }
-  .tokens {
-    position:absolute; left:10px; bottom:10px;
-    display:flex; flex-wrap:wrap; gap:5px;
-  }
-  .token {
-    width:18px; height:18px; border-radius:8px;
-    border: 1px solid rgba(255,255,255,0.55);
-    box-shadow: 0 8px 16px rgba(2,6,23,0.12);
-    display:grid; place-items:center;
-    font-size:10px; font-weight:900;
-    color: rgba(255,255,255,0.95);
-  }
-
-  .log {
-    max-height: 220px; overflow:auto;
-    border-top: 1px solid var(--line);
-    padding-top: 10px; margin-top:10px;
-  }
-  .logItem { font-size: 12px; color: rgba(10,37,64,0.82); margin: 6px 0; }
-
-  dialog {
-    border: 1px solid rgba(10,37,64,0.22);
-    border-radius: 18px;
-    box-shadow: 0 24px 70px rgba(2,6,23,0.30);
-    width: min(860px, calc(100vw - 26px));
-    padding: 0;
-    overflow:hidden;
-  }
-  dialog::backdrop { background: rgba(2,6,23,0.60); }
-  .modalHero { height: 140px; background:#000; position:relative; }
-  .modalHero img { width:100%; height:100%; object-fit:cover; filter: saturate(1.05) contrast(1.05); }
-  .modalHero::after {
-    content:""; position:absolute; inset:0;
-    background: linear-gradient(90deg, rgba(10,37,64,0.85), rgba(10,37,64,0.20), rgba(10,37,64,0.75));
-  }
-  .modalTop {
-    position:absolute; left:14px; right:14px; bottom:12px;
-    display:flex; align-items:flex-end; justify-content:space-between; gap:10px;
-    color:white;
-  }
-  .badge {
-    display:inline-flex; align-items:center; gap:8px;
-    padding: 6px 10px; border-radius:999px;
-    border: 1px solid rgba(255,255,255,0.22);
-    background: rgba(255,255,255,0.10);
-    font-size: 12px;
-    backdrop-filter: blur(6px);
-  }
-  .badge .dot { width:8px; height:8px; border-radius:999px; background: var(--accent); }
-  .modal { background: var(--paper); color: var(--navy); padding: 14px; }
-  .modal h2 { margin:0; font-size:16px; }
-  .meta { color: rgba(10,37,64,0.70); font-size:12px; margin-top:4px; }
-  .qa {
-    margin-top:12px;
-    border: 1px solid rgba(10,37,64,0.18);
-    border-radius: 16px;
-    background:white;
-    overflow:hidden;
-  }
-  .qa .q { padding: 12px; font-size:14px; line-height:1.5; white-space: pre-wrap; }
-  .qa .a {
-    border-top: 1px dashed rgba(10,37,64,0.20);
-    padding: 12px;
-    display:none;
-    background: rgba(247,242,234,0.75);
-    white-space: pre-wrap;
-  }
-  .qa .a.show { display:block; }
-  .qa .a .label { font-weight: 900; margin-bottom:6px; }
-  .modalActions {
-    display:flex; justify-content:space-between; gap:8px;
-    margin-top:12px; flex-wrap:wrap;
-  }
-  .hint { font-size:12px; color: rgba(10,37,64,0.65); margin-top:8px; }
-
-/* Chapter identity: keep the textual chapter label and the existing dynamic colour. */
-.badge:has(#badgeDot){border-radius:8px; padding:7px 12px; font-weight:650;}
-.badge #badgeDot{width:13px;height:13px;border-radius:3px;box-shadow:0 0 0 2px rgba(255,255,255,.8);flex:none;}
-button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #087cab;outline-offset:3px;}
-.app-citation{box-sizing:border-box;width:min(100% - 2rem,70ch);margin:1rem auto;padding:.75rem 1rem;border:1px solid currentColor;border-radius:.65rem;text-align:start;overflow-wrap:anywhere;line-height:1.55}.app-citation summary{cursor:pointer;font-weight:650}.app-citation :focus-visible{outline:2px solid currentColor;outline-offset:3px}.app-citation a{color:inherit;text-decoration:underline}.app-citation p{margin:.5rem 0}
+:root{color-scheme:light;--navy:#172e40;--paper:#f6f1e7;--line:#d5d0c6;--accent:#225c73;--good:#176338;--bad:#a12b35;--muted:#52616a;--radius:14px}
+*{box-sizing:border-box}
+body{margin:0;color:var(--navy);background:var(--paper);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:#172e40;color:#fff;border-bottom:4px solid #bc9b61}
+.topbar{max-width:1600px;margin:auto;padding:20px clamp(14px,3vw,36px);display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.brand{display:flex;gap:14px;align-items:center;min-width:0;flex:1}.brand>div:last-child{min-width:0;overflow-wrap:anywhere}
+.logo{flex:0 0 44px;height:44px;background:linear-gradient(135deg,#d9ba84,#a88955);border-radius:8px;position:relative}
+.logo:after{content:"";position:absolute;inset:10px;border:2px solid #172e40;border-radius:2px;box-shadow:inset 0 0 0 3px #d9ba84}
+.brand h1{font:700 clamp(24px,3vw,36px)/1.1 Georgia,serif;margin:0}
+.subtitle{margin:5px 0;font-size:15px;color:#f5e6ca}
+.sub{font-size:12px;color:#dce4e9;max-width:100ch;overflow-wrap:anywhere}
+.wrap{max-width:1600px;margin:0 auto;padding:clamp(10px,2vw,28px);display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:20px;align-items:start}
+.panel{min-width:0;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 4px 14px #172e400b}
+.hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.t,.sectionTitle{font-size:17px;font-weight:750;margin:0}
+.sectionTitle{margin:10px 0}
+.bd{padding:clamp(10px,2vw,18px)}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.grid,.settingsBody{display:grid;gap:12px;min-width:0}
+.settings,.history{border:1px solid var(--line);border-radius:10px;padding:12px;background:#faf8f3}
+summary{cursor:pointer;font-weight:700}
+.settingsBody{padding-top:12px}
+.settingsBody .row{align-items:stretch}
+.settingsBody label{flex:0 0 100%;font-size:14px;font-weight:650}
+.settingsBody select{flex:1;min-width:0;max-width:100%}
+button,select,.linkBtn{font:inherit;font-size:15px;min-height:44px;padding:9px 13px;color:var(--navy);border:1px solid #9faab0;background:#fff;border-radius:9px}
+button,.linkBtn{cursor:pointer;font-weight:700}
+.linkBtn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.primary{color:#fff;background:var(--accent);border-color:var(--accent)}
+button.good{color:#fff;background:var(--good);border-color:var(--good)}
+button.bad{color:#fff;background:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.48;cursor:not-allowed}
+button:not(:disabled):hover,.linkBtn:hover{filter:brightness(.93)}
+:focus-visible{outline:3px solid #bc7717;outline-offset:3px}
+.skipLink{position:absolute;top:8px;left:8px;z-index:20;background:#fff;color:var(--navy);padding:10px;transform:translateY(-160%)}
+.skipLink:focus{transform:none}
+.muted,.hint,.progressLine{color:var(--muted);font-size:14px}
+.hint{margin:6px 0;overflow-wrap:anywhere}
+.hint:empty{display:none}
+.turnConsole{display:grid;grid-template-columns:minmax(0,1fr) 68px auto;align-items:center;gap:12px;padding:14px;background:#edf3f4;border:1px solid #b8cbd0;border-radius:12px}
+#turnPill{font-weight:800;font-size:clamp(17px,2vw,23px);overflow-wrap:anywhere}
+.dieBox{display:grid;place-items:center;line-height:1.1;background:white;border:1px solid #aebfc6;border-radius:10px;padding:6px}
+.dieBox span{font-size:12px}
+.dieBox b{font-size:28px;font-variant-numeric:tabular-nums}
+.turnActions{display:flex;gap:8px;flex-wrap:wrap}
+.turnActions button{min-height:48px}
+.boardLegend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:14px 0;font-size:12px;color:var(--muted)}
+.boardLegend span{display:inline-flex;align-items:center;gap:5px}
+.boardLegend span:before{content:"";width:13px;height:13px;border:1px solid #a5a8a8;background:#e8e4da;border-radius:3px}
+.boardLegend span:nth-child(1):before{background:#dcefe1}
+.boardLegend span:nth-child(3):before{background:#f4ead1}
+.boardLegend span:nth-child(4):before{border:3px solid var(--navy);background:#fff}
+.boardGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px;min-width:0}
+.sq{min-width:0;min-height:103px;padding:8px 6px;border:1px solid #c8d0d2;border-top:4px solid var(--chapter-color,#b6a58c);border-radius:9px;background:#f9faf9;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.sq.start{background:#e2f0e5;border-top-color:#397449}
+.sq.mixed{background:#fbf1db;border-top-color:#a47b35}
+.sq.occupied{background:#e9f2f4}
+.sq.current{outline:3px solid var(--navy);outline-offset:-3px}
+.sq .n{font-weight:800;font-size:12px;color:#52616a;font-variant-numeric:tabular-nums}
+.sq .tag{font-weight:650;font-size:12px;line-height:1.25}
+.tokens{margin-top:auto;display:flex;flex-wrap:wrap;gap:3px;min-width:0}
+.token{display:grid;place-items:center;min-width:21px;height:21px;padding:1px 3px;border-radius:5px;border:1px solid #172e40;color:#172e40;font-size:11px;font-weight:900;background:#fff}
+.players{display:grid;gap:8px}
+.player{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:10px;background:#faf9f5;padding:9px;min-width:0}
+.player.active{border:2px solid var(--accent);padding:8px;background:#edf4f6}
+.avatar{display:grid;place-items:center;flex:0 0 35px;height:35px;border:1px solid #172e40;border-radius:8px;color:#172e40;font-weight:900}
+.player .name{font-weight:750;font-size:14px;overflow-wrap:anywhere}
+.player .era{font-size:12px;color:var(--muted)}
+.player .score{margin-left:auto;text-align:right;font-size:12px;flex:none}
+.player .score b{font-size:19px}
+.log{max-height:210px;overflow:auto;margin-top:8px}
+.logItem{font-size:13px;margin:6px 0;border-bottom:1px solid var(--line);padding-bottom:5px}
+dialog{border:1px solid var(--line);border-radius:15px;width:min(820px,calc(100% - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;overflow:auto;color:var(--navy);background:#fff;box-shadow:0 16px 70px #0005}
+dialog::backdrop{background:#122535b8}
+.modalHero{height:clamp(80px,15vh,145px);background:#172e40;position:relative}
+.modalHero img{width:100%;height:100%;object-fit:cover}
+.modalHero:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#172e40e8,transparent)}
+.modalTop{position:absolute;z-index:1;left:12px;right:12px;bottom:10px;display:flex;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.badge{color:#fff;background:#172e40;border:1px solid #ffffff80;border-radius:7px;padding:6px 9px;font-size:13px;display:inline-flex;align-items:center;gap:7px}
+.dot{width:12px;height:12px;border:1px solid white;border-radius:3px}
+.modal{padding:clamp(12px,3vw,25px)}
+.modal h2{margin:0;font-size:17px}
+.meta{font-size:13px;color:var(--muted);margin:4px 0}
+.qa{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.qa .q,.qa .a{white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(17px,2.1vw,23px);line-height:1.55;padding:clamp(12px,3vw,24px)}
+.qa .a{display:none;border-top:1px solid var(--line);background:#edf3ea}
+.qa .a.show{display:block}
+.qa .label{font-weight:750;margin-bottom:7px;font-size:14px;color:var(--good)}
+.modalActions{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin:15px 0}
+.modalActions .row{flex-wrap:wrap}
+.app-citation{width:min(calc(100% - 24px),75ch);margin:12px auto 28px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere;font-size:14px}
+.app-citation a{color:var(--accent)}
+@media(max-width:1250px){.boardGrid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-width:1050px){.wrap{grid-template-columns:minmax(240px,280px) minmax(0,1fr)}.boardGrid{grid-template-columns:repeat(5,minmax(0,1fr))}.turnConsole{grid-template-columns:minmax(0,1fr) 60px}.turnActions{grid-column:1/-1}.turnActions button{flex:1}}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr);gap:12px}.boardPanel{order:-1}.topbar{padding:13px}.brand{align-items:flex-start}.logo{flex-basis:32px;height:32px}.logo:after{inset:7px}.sub{font-size:11px}.boardGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.sq{min-height:96px;padding:5px 3px}.sq .tag{font-size:11px}.players{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}}
+@media(max-width:370px){.boardGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.modalActions .row{width:100%}.modalActions button{flex:1}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+#chapterChoices{border:1px solid var(--line);border-radius:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px}
+.chapterCheck{display:flex;align-items:center;gap:4px;min-height:44px;font-weight:650}
+.chapterCheck input{width:19px;height:19px;accent-color:var(--accent)}
+.turnConsole:has(#dieBox[hidden]){grid-template-columns:minmax(0,1fr) auto}
+.results{padding:16px;margin:12px 0;border:1px solid #b8cbd0;border-radius:12px;background:#edf3f4}
+.results h3{margin:0 0 8px}
+#ranking{white-space:pre-line;font-size:17px;font-weight:650}
+.cardTimer{font-weight:750;color:var(--navy);margin:10px 0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#f6f1e7}
+.cardTimer.expired{color:var(--bad);border-color:var(--bad)}
+@media(max-width:1050px){.turnConsole:has(#dieBox[hidden]){grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.topbar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.brand{min-width:0;width:100%}.brand h1{overflow-wrap:anywhere}.settings,.history,fieldset{min-width:0}.settingsBody select{width:100%;flex-basis:100%}.turnActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.turnActions button{min-width:0;padding:8px;overflow-wrap:anywhere}.player .name{overflow-wrap:anywhere}.boardLegend span{max-width:100%}}
+ .srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.settingsBody input[type=text]{font:inherit;min-height:44px;width:100%;min-width:0;padding:8px 10px;border:1px solid #9faab0;border-radius:8px}
+.headerControls button[aria-pressed=true],.cardTools button[aria-pressed=true]{background:#e8d7b6;color:#172e40;border-color:#bc9b61}
+.classScore{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;margin:12px 0}
+.classScore .scoreTile{border:1px solid #b8cbd0;border-radius:9px;padding:10px;background:#edf3f4;overflow-wrap:anywhere}
+.scoreTile.active{border:3px solid #225c73;padding:8px}
+.scoreTile b{display:block;font-size:clamp(22px,3vw,34px)}
+.cardTools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+body.teacherView .wrap{grid-template-columns:minmax(0,1fr)}
+body.teacherView .boardPanel{order:-1}
+body.teacherView .controlsPanel{max-width:100%;width:100%}
+body.teacherView .brand .sub{display:none}
+body.teacherView .turnConsole{padding:18px}
+body.teacherView .sq .tag{font-size:clamp(12px,1.3vw,18px)}
+body.teacherView .turnActions button{font-size:clamp(16px,1.6vw,23px)}
+body.teacherView dialog{width:min(1150px,calc(100% - 24px))}
+body.teacherView .qa .q,body.teacherView .qa .a,dialog.largeText .qa .q,dialog.largeText .qa .a{font-size:clamp(22px,3vw,36px);line-height:1.55}
+body.teacherView .modalActions button{font-size:clamp(17px,1.6vw,23px)}
+@media(max-width:480px){.headerControls{width:100%;gap:6px}.headerControls button,.headerControls .linkBtn{font-size:13px;padding:7px}.classScore{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ .reportPanel{max-width:1544px;margin:0 auto 20px;width:calc(100% - 24px)}
+.reportControls{margin-bottom:10px}
+.reportControls select{max-width:100%;min-width:0}
+#statsSummary{font-size:clamp(18px,2.4vw,25px);font-weight:750;margin:12px 0}
+.statsTable{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;margin:8px 0 18px}
+.statsTable caption{text-align:left;font-size:16px;font-weight:750;margin:8px 0}
+.statsTable th,.statsTable td{padding:8px 5px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}
+.statsTable th:first-child,.statsTable td:first-child{text-align:left;width:42%}
+.statsTable thead{background:#edf3f4}
+#mistakesList{max-height:350px;overflow:auto}
+.mistakeItem{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:480px){.statsTable{font-size:12px}.statsTable th,.statsTable td{padding:6px 2px}.reportControls button{flex:1;min-width:0}}
+@media print{body{background:white;color:black}body>header,body>.wrap,body>.skipLink,body>.app-citation,body>dialog,.reportControls,#mistakesDetails{display:none!important}.reportPanel{width:100%;max-width:none;margin:0;border:0;box-shadow:none}.statsTable{break-inside:avoid}.reportPanel .hd,.reportPanel .bd{padding:6px}#statsSummary{font-size:18px}}
+/* Keep the feedback section within narrow viewports without clipping its controls. */
+.reportPanel{min-width:0;overflow-wrap:anywhere;overflow:auto}
+.reportPanel .bd,.reportPanel .hd,#statsTables{min-width:0;max-width:100%}
+.reportControls>*{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.statsTable th,.statsTable td{min-width:0;word-break:normal;overflow-wrap:anywhere}
+@media(max-width:480px){.reportControls{display:grid;grid-template-columns:minmax(0,1fr)}.reportControls button,.reportControls select{width:100%}}
+@media print{.reportPanel{overflow:visible}}
+/* Accessibility: clear focus, text contrast, reflow and keyboard-readable regions. */
+button,select,.linkBtn,.settingsBody input[type=text]{border-color:#637580}
+:focus-visible{outline:3px solid #185e88;outline-offset:3px;box-shadow:0 0 0 2px #fff}
+header :focus-visible{outline-color:#f7d99b;box-shadow:0 0 0 2px #172e40}
+.skipLink{max-width:calc(100% - 16px)}
+.viewStatus{color:#f5e6ca;font-size:14px;max-width:100%;overflow-wrap:anywhere}
+.viewStatus:empty{display:none}
+#cardA:focus,#reviewAnswerBox:focus,#cardTitle:focus,#reviewTitle:focus,#gameBoard:focus,#learningReport:focus{outline:3px solid #185e88;outline-offset:-3px}
+summary{min-height:44px;display:list-item;padding:9px 0}
+.player>div:nth-child(2){min-width:0;overflow-wrap:anywhere}
+#ranking{overflow-wrap:anywhere}
+@media(max-width:480px){.turnConsole,.turnConsole:has(#dieBox[hidden]){padding:10px}.modalActions .row{max-width:100%}.modalActions button,.cardTools button{min-width:0;max-width:100%;overflow-wrap:anywhere}}
+@media(forced-colors:active){.sq.current,.scoreTile.active,.player.active{outline:3px solid Highlight;outline-offset:-3px}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid Highlight}}
+@media print{body>main>.wrap{display:none!important}body>main{display:block}}
 </style>
 </head>
 <body>
+<a class="skipLink" href="#gameBoard">Μετάβαση στο ταμπλό</a>
 <header>
   <div class="topbar">
     <div class="brand">
       <div class="logo" aria-hidden="true"></div>
       <div>
-        <h1>Ιστορία Νεότερου & Σύγχρονου Κόσμου — Web Board Game v15</h1>
+        <h1>Istoria Boardgame</h1>
+        <p class="subtitle">Ιστορία του νεότερου και του σύγχρονου κόσμου · Γ΄ Λυκείου · v3.1.0</p>
         <div class="sub">Σύμφωνα με το σχολικό εγχειρίδιο: Κολιόπουλος, Ι., Σβολόπουλος, Κ., Χατζηβασιλείου, Ε., Νημάς, Θ., & Σχολινάκη-Χελιώτη, Χ. (2018). Ιστορία του νεότερου και του σύγχρονου κόσμου (από το 1815 έως σήμερα): Γ΄ τάξη Γενικού Λυκείου και Δ΄ τάξη Εσπερινού Λυκείου, Γενικής Παιδείας (Βιβλίο μαθητή). ΙΤΥΕ «Διόφαντος».</div>
       </div>
     </div>
-    <div class="row">
-      <a class="linkBtn" href="instructions.html">Οδηγίες και κανόνες παιχνιδιού</a>
-      <div class="pill" id="turnPill">Σειρά: —</div>
-      <div class="pill">Ζάρι: <b id="dieValue">—</b></div>
-      <div class="pill">Κάρτες: <b id="usedCount">0</b>/<b id="totalCount">—</b></div>
+    <div class="row headerControls">
+      <a class="linkBtn" href="instructions.html">Οδηγίες</a>
+      <a class="linkBtn" href="#learningReport">Αποτελέσματα</a>
+      <button id="teacherMode" type="button" aria-pressed="false">Προβολή τάξης</button>
+      <button id="fullscreen" type="button" aria-pressed="false">Πλήρης οθόνη</button>
+      <span class="viewStatus" id="viewStatus" role="status"></span>
+      
     </div>
   </div>
 </header>
 
+<main id="mainContent" aria-label="Παιχνίδι και αποτελέσματα">
 <div class="wrap">
-  <aside class="panel">
-    <div class="hd"><div class="t">Πίνακας Ελέγχου</div></div>
+  <aside class="panel controlsPanel" aria-labelledby="controlsTitle">
+    <div class="hd"><h2 class="t" id="controlsTitle">Ρυθμίσεις και παίκτες</h2></div>
     <div class="bd">
       <div class="grid">
+        <details class="settings" open>
+          <summary>Ρυθμίσεις παρτίδας</summary>
+          <div class="settingsBody">
+        <p class="hint">Ο τρόπος παιχνιδιού, οι γύροι και το χρονόμετρο εφαρμόζονται με «Νέο παιχνίδι».</p>
+        <div class="row"><label for="gameFormat">Τρόπος παιχνιδιού</label><select id="gameFormat"><option value="board">Κλασικό ταμπλό</option><option value="quiz">Quiz χωρίς ταμπλό</option></select></div>
+        <div class="row"><label for="roundLimit">Διάρκεια (γύροι ανά παίκτη)</label><select id="roundLimit"><option value="0">Ελεύθερη παρτίδα</option><option value="3">Σύντομη · 3 γύροι</option><option value="5">Κανονική · 5 γύροι</option><option value="10">Εκτεταμένη · 10 γύροι</option></select></div>
+        <div class="row"><label for="timerSeconds">Χρονόμετρο ανά απάντηση</label><select id="timerSeconds"><option value="0">Χωρίς όριο</option><option value="20">20 δευτερόλεπτα</option><option value="30">30 δευτερόλεπτα</option><option value="60">60 δευτερόλεπτα</option></select></div>
         <div class="row">
           <label for="mode">Κάρτες</label>
           <select id="mode">
             <option value="bySquare">Ανά κεφάλαιο (ανά τετράγωνο)</option>
-            <option value="randomAll">Τυχαία από όλες</option>
+            <option value="randomAll">Τυχαία από τις επιλεγμένες</option>
+            <option value="balanced">Ισορροπημένα ανά κεφάλαιο</option>
           </select>
         </div>
 
@@ -279,12 +220,12 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #087
           <select id="playersCount">
             <option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option>
           </select>
-          <button id="newGame" class="primary">Νέο παιχνίδι</button>
-          <button id="resetPos">Reset</button>
+          <button id="newGame" class="primary" disabled>Νέο παιχνίδι</button>
+          <button id="resetPos" disabled>Μηδενισμός</button>
         </div>
 
         <div class="row">
-          <label for="chapterFilter">Φίλτρο</label>
+          <label for="chapterFilter">Κεφάλαια</label>
           <select id="chapterFilter">
             <option value="ALL" selected>Όλα</option>
             <option value="A">Κεφ. Α΄</option>
@@ -297,8 +238,9 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #087
           </select>
         </div>
 
+        <fieldset id="chapterChoices" hidden><legend>Επιλέξτε κεφάλαια</legend><label class="chapterCheck"><input type="checkbox" id="chapter-A" checked> Α΄</label><label class="chapterCheck"><input type="checkbox" id="chapter-B" checked> Β΄</label><label class="chapterCheck"><input type="checkbox" id="chapter-C" checked> Γ΄</label><label class="chapterCheck"><input type="checkbox" id="chapter-Δ" checked> Δ΄</label><label class="chapterCheck"><input type="checkbox" id="chapter-Ε" checked> Ε΄</label><label class="chapterCheck"><input type="checkbox" id="chapter-ΣΤ" checked> ΣΤ΄</label><label class="chapterCheck"><input type="checkbox" id="chapter-Ζ" checked> Ζ΄</label></fieldset>
         <div class="row">
-          <label for="typeFilter">Τύπος</label>
+          <label for="typeFilter">Τύπος ερώτησης</label>
           <select id="typeFilter">
             <option value="ALL" selected>Όλοι οι τύποι</option>
             <option value="Σωστό/Λάθος">Σωστό/Λάθος</option>
@@ -307,30 +249,63 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #087
           </select>
         </div>
 
-        <div class="row">
-          <button id="roll" class="primary" disabled>Ρίξε ζάρι</button>
-          <button id="endTurn" disabled>Τέλος σειράς</button>
-        </div>
-
-        <div class="hint">Ροή: «Δείξε απάντηση» → «Σωστό/Λάθος». Σωστό: +1. Λάθος: -1 (ελάχιστο 0).</div>
+          </div>
+        </details>
+        <details class="settings" id="teamSettings"><summary>Ονομασία ομάδων</summary><p class="hint">Προαιρετικά ονόματα για τους ενεργούς παίκτες. Αποφύγετε προσωπικά στοιχεία μαθητών.</p><div id="teamInputs" class="settingsBody"><div class="row" id="teamRow0"><label for="teamName0">Ομάδα 1</label><input id="teamName0" type="text" maxlength="40" autocomplete="off" placeholder="Ιστορική μορφή"></div><div class="row" id="teamRow1"><label for="teamName1">Ομάδα 2</label><input id="teamName1" type="text" maxlength="40" autocomplete="off" placeholder="Ιστορική μορφή"></div><div class="row" id="teamRow2"><label for="teamName2">Ομάδα 3</label><input id="teamName2" type="text" maxlength="40" autocomplete="off" placeholder="Ιστορική μορφή"></div><div class="row" id="teamRow3"><label for="teamName3">Ομάδα 4</label><input id="teamName3" type="text" maxlength="40" autocomplete="off" placeholder="Ιστορική μορφή"></div><div class="row" id="teamRow4"><label for="teamName4">Ομάδα 5</label><input id="teamName4" type="text" maxlength="40" autocomplete="off" placeholder="Ιστορική μορφή"></div><div class="row" id="teamRow5"><label for="teamName5">Ομάδα 6</label><input id="teamName5" type="text" maxlength="40" autocomplete="off" placeholder="Ιστορική μορφή"></div><button id="applyTeams" type="button" disabled>Εφαρμογή ονομάτων</button><p id="teamStatus" role="status" class="hint"></p></div></details>
+        <p id="loadStatus" role="status" class="hint">Φόρτωση καρτών…</p>
+        <p id="storageStatus" role="status" class="hint"></p>
 
         <div>
-          <div class="t" style="font-weight:900; margin: 10px 0 8px 0;">Παίκτες</div>
+          <h3 class="sectionTitle">Παίκτες και βαθμολογία</h3>
           <div class="players" id="players"></div>
         </div>
 
-        <div class="log" id="log"></div>
+        <details class="history"><summary>Ιστορικό κινήσεων</summary><div class="log" id="log" role="log" aria-label="Ιστορικό κινήσεων" tabindex="0" aria-live="polite"></div></details>
       </div>
     </div>
   </aside>
 
-  <main class="panel">
-    <div class="hd"><div class="t">Ταμπλό</div><div class="pill"><span class="muted">Σύσταση:</span> 15–20 γύροι</div></div>
-    <div class="bd"><div class="boardGrid" id="board"></div></div>
-  </main>
+  <section class="panel boardPanel" id="gameBoard" aria-labelledby="gameHeading" tabindex="-1">
+    <div class="hd boardHeading"><h2 class="t" id="gameHeading">Ταμπλό ιστορίας</h2><span class="muted" id="gameProgress">Ελεύθερη παρτίδα</span></div>
+    <div class="bd boardBody">
+      <div class="turnConsole">
+        <div class="turnInfo"><div id="turnPill" role="status">Σειρά: —</div><div class="progressLine">Κάρτες που εμφανίστηκαν: <b id="usedCount">0</b>/<b id="totalCount">—</b></div></div>
+        <div class="dieBox" id="dieBox"><span>Ζάρι</span><b id="dieValue">—</b></div>
+        <div class="turnActions"><button aria-describedby="turnHint" id="roll" class="primary" disabled>Ρίξε ζάρι</button><button id="endTurn" aria-describedby="turnHint" disabled>Τέλος σειράς</button></div>
+      </div>
+      <section id="classScore" class="classScore" aria-label="Συγκεντρωτική βαθμολογία" hidden></section>
+      <p class="hint" id="turnHint" role="status">Ρίξτε το ζάρι για να ξεκινήσει η σειρά.</p>
+      <section id="gameResults" class="results" aria-labelledby="resultsHeading" hidden><h3 id="resultsHeading">Τελική κατάταξη</h3><div id="ranking" role="status"></div><p>Για νέα παρτίδα χρησιμοποιήστε τις ρυθμίσεις παιχνιδιού.</p></section>
+      <div class="boardLegend" id="boardLegend" aria-label="Υπόμνημα ταμπλό"><span>Αφετηρία</span><span>Ερώτηση / γεγονός</span><span>Μικτή επανάληψη</span><span>Τρέχουσα θέση</span></div>
+      <div class="boardGrid" id="board" role="list" aria-label="Ταμπλό 40 τετραγώνων"></div>
+      <p class="hint">Σωστή απάντηση: +1 · Λανθασμένη: −1 (ελάχιστο 0).</p>
+    </div>
+  </section>
 </div>
 
-<dialog id="cardDialog">
+<section class="panel reportPanel" id="learningReport" aria-labelledby="reportTitle" tabindex="-1">
+  <div class="hd"><h2 class="t" id="reportTitle">Μαθησιακή ανατροφοδότηση</h2><span class="muted">Τρέχουσα παρτίδα</span></div>
+  <div class="bd">
+    <div class="row reportControls"><label for="statsPlayer">Προβολή:</label><select id="statsPlayer"><option value="ALL">Όλες οι ομάδες</option></select><button id="exportStats" disabled>Εξαγωγή CSV</button><button id="printStats" disabled>Εκτύπωση δελτίου</button></div>
+    <p id="statsSummary" role="status">Δεν έχουν καταγραφεί απαντήσεις.</p>
+    <p id="statsNotice" class="hint">Τα ποσοστά αφορούν μόνο βαθμολογημένες απαντήσεις, όχι τις κινήσεις χωρίς κάρτα. Μικρά δείγματα δεν επαρκούν για ασφαλή διάγνωση μαθησιακών δυσκολιών.</p>
+    <div id="statsTables"></div>
+    <p id="statsFocus" class="hint"></p>
+    <div class="row reportControls"><button id="reviewMistakes" disabled>Επανάληψη λαθών</button><span id="mistakesCount" class="hint"></span></div>
+    <details id="mistakesDetails"><summary>Κάρτες προς επανάληψη</summary><div id="mistakesList" role="region" aria-label="Κατάλογος καρτών προς επανάληψη" tabindex="0"></div></details>
+  </div>
+</section>
+</main>
+<dialog id="reviewDialog" aria-labelledby="reviewTitle" aria-describedby="reviewProgress reviewQuestion">
+  <div class="modal">
+    <h2 id="reviewTitle" tabindex="-1">Επανάληψη λαθών</h2>
+    <p id="reviewProgress" class="meta"></p>
+    <div class="qa"><div class="q" id="reviewQuestion"></div><div class="a" id="reviewAnswerBox" role="region" aria-label="Απάντηση επανάληψης" tabindex="-1"><div class="label">Απάντηση</div><div id="reviewAnswer"></div></div></div>
+    <div class="modalActions"><button id="revealReview" class="primary" aria-controls="reviewAnswerBox" aria-expanded="false">Δείξε απάντηση</button><button id="nextReview" disabled>Επόμενη κάρτα</button><button id="closeReview">Κλείσιμο</button></div>
+    <p class="hint">Η επανάληψη δεν αλλάζει τη βαθμολογία ούτε τα καταγεγραμμένα αποτελέσματα της παρτίδας.</p>
+  </div>
+</dialog>
+<dialog id="cardDialog" aria-labelledby="cardTitle" aria-describedby="cardQ">
   <div class="modalHero">
     <img id="cardImg" alt="Εικόνα από το σχολικό βιβλίο" />
     <div class="modalTop">
@@ -339,12 +314,14 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #087
     </div>
   </div>
   <div class="modal">
-    <h2 id="cardTitle">Κάρτα</h2>
+    <h2 id="cardTitle" tabindex="-1">Κάρτα</h2>
     <div class="meta" id="cardMeta"></div>
+    <div id="cardTimer" class="cardTimer" role="timer" aria-live="off" hidden></div><p id="timerNotice" class="srOnly" role="status"></p>
+    <div class="cardTools"><button id="textSize" type="button" aria-pressed="false">Μεγάλο κείμενο</button><button id="pauseTimer" type="button" hidden>Παύση χρόνου</button></div>
 
     <div class="qa">
       <div class="q" id="cardQ"></div>
-      <div class="a" id="cardA">
+      <div class="a" id="cardA" role="region" aria-label="Απάντηση κάρτας" tabindex="-1">
         <div class="label">Απάντηση</div>
         <div id="cardAText"></div>
       </div>
@@ -352,7 +329,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #087
 
     <div class="modalActions">
       <div class="row">
-        <button id="showAnswer" class="primary">Δείξε απάντηση</button>
+        <button id="showAnswer" class="primary" aria-controls="cardA" aria-expanded="false">Δείξε απάντηση</button>
         <button id="closeCard" disabled>Κλείσιμο</button>
       </div>
       <div class="row">
@@ -361,604 +338,18 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #087
       </div>
     </div>
 
-    <div class="hint">Οι κάρτες φορτώνονται από <b>cards.json</b>.</div>
+    <div class="hint">Απαντήστε προφορικά πριν από την αποκάλυψη της απάντησης. Ο συντονιστής καταχωρίζει το αποτέλεσμα.</div>
   </div>
 </dialog>
 
 
-<script>
-const STORAGE_KEY = "historia_board_state_pages_pkg_v15";
-
-const FIGURES = [{"id": "venizelos", "name": "Ελευθ. Βενιζέλος", "era": "Ελλάδα/Μεσοπόλεμος", "color": "#0ea5e9"}, {"id": "bismarck", "name": "Όττο φον Μπίσμαρκ", "era": "19ος αι.", "color": "#22c55e"}, {"id": "wilson", "name": "Γούντροου Ουίλσον", "era": "Α΄ ΠΠ", "color": "#8b5cf6"}, {"id": "roosevelt", "name": "Φρ. Ντ. Ρούζβελτ", "era": "Β΄ ΠΠ", "color": "#f97316"}, {"id": "mussolini", "name": "Μπενίτο Μουσολίνι", "era": "Μεσοπόλεμος", "color": "#ec4899"}, {"id": "gorbachev", "name": "Μιχαήλ Γκορμπατσόφ", "era": "Τέλος Ψυχρού Πολέμου", "color": "#94a3b8"}];
-const CHAPTER_IMG = {"A": "assets/chapter_A.jpg", "B": "assets/chapter_B.jpg", "C": "assets/chapter_C.jpg", "Δ": "assets/chapter_D.jpg", "Ε": "assets/chapter_E.jpg", "ΣΤ": "assets/chapter_ST.jpg", "Ζ": "assets/chapter_Z.jpg"};
-const CHAPTER_LABEL = {"A": "Κεφάλαιο Α΄", "B": "Κεφάλαιο Β΄", "C": "Κεφάλαιο Γ΄", "Δ": "Κεφάλαιο Δ΄", "Ε": "Κεφάλαιο Ε΄", "ΣΤ": "Κεφάλαιο ΣΤ΄", "Ζ": "Κεφάλαιο Ζ΄"};
-const CHAPTER_COLOR = {"A": "#0ea5e9", "B": "#22c55e", "C": "#8b5cf6", "Δ": "#c79a2b", "Ε": "#f97316", "ΣΤ": "#64748b", "Ζ": "#0f766e"};
-const PREFIX_MAP = {"A": "A", "Α": "A", "B": "B", "Β": "B", "C": "C", "Γ": "C", "Δ": "Δ", "D": "Δ", "E": "Ε", "Ε": "Ε", "ΣΤ": "ΣΤ", "ST": "ΣΤ", "ΣT": "ΣΤ", "Ζ": "Ζ", "Z": "Ζ"};
-const CANONICAL_CHAPTER_ORDER = ["A", "B", "C", "Δ", "Ε", "ΣΤ", "Ζ"];
-
-const SQUARES = Array.from({length: 40}, (_, i) => {
-  if (i === 0) return {i, kind:"start", label:"START"};
-
-  const chapter =
-      (i>=1 && i<=5) ? "A" :
-      (i>=6 && i<=10) ? "B" :
-      (i>=11 && i<=15) ? "C" :
-      (i>=16 && i<=20) ? "Δ" :
-      (i>=21 && i<=25) ? "Ε" :
-      (i>=26 && i<=30) ? "ΣΤ" :
-      (i>=31 && i<=35) ? "Ζ" :
-      null;
-
-  const kind = (i % 2 === 0) ? "event" : "question";
-  if (!chapter) {
-    return { i, kind, chapter: null, label: "Μικτή επανάληψη" };
-  }
-
-  const label = (kind === "question") ? `Ερώτηση (${chapter})` : `Γεγονός (${chapter})`;
-  return {i, kind, chapter, label};
-});
-
-let CARDS = [];
-let state = {
-  players: [],
-  turn: 0,
-  die: null,
-  rolled: false,
-  usedCards: [],
-  mixedCursor: 0,
-  pendingCard: null
-};
-let activeCardSession = null;
-
-function byId(id) { return document.getElementById(id); }
-
-function cleanText(value) {
-  return String(value ?? "")
-    .replace(/\r\n/g, "\n")
-    .replace(/\r/g, "\n")
-    .replace(/\u00A0/g, " ")
-    .split("\n")
-    .map(line => line.trim().replace(/\s+/g, " "))
-    .join("\n")
-    .trim();
-}
-
-function normalizePrefix(value) {
-  const key = cleanText(value);
-  return PREFIX_MAP[key] || key;
-}
-
-function normalizeCard(card) {
-  const normalized = {...card};
-  normalized.prefix = normalizePrefix(normalized.prefix);
-  normalized.page = Number(normalized.page);
-  normalized.q = cleanText(normalized.q);
-  normalized.a = cleanText(normalized.a);
-  return normalized;
-}
-
-function getAvailableChapters() {
-  const seen = new Set();
-  for (const card of CARDS) {
-    const prefix = normalizePrefix(card.prefix);
-    if (CHAPTER_LABEL[prefix]) seen.add(prefix);
-  }
-  return CANONICAL_CHAPTER_ORDER.filter(ch => seen.has(ch));
-}
-
-function getChapterCounts() {
-  const counts = {};
-  for (const card of CARDS) {
-    const prefix = normalizePrefix(card.prefix);
-    counts[prefix] = (counts[prefix] || 0) + 1;
-  }
-  return counts;
-}
-
-function populateChapterFilter() {
-  const select = byId("chapterFilter");
-  const previous = select.value || "ALL";
-  const counts = getChapterCounts();
-  const available = getAvailableChapters();
-
-  select.innerHTML = "";
-
-  const allOpt = document.createElement("option");
-  allOpt.value = "ALL";
-  allOpt.textContent = "Όλα";
-  select.appendChild(allOpt);
-
-  for (const chapter of available) {
-    const opt = document.createElement("option");
-    opt.value = chapter;
-    opt.textContent = `${CHAPTER_LABEL[chapter]} (${counts[chapter] || 0})`;
-    select.appendChild(opt);
-  }
-
-  select.value = available.includes(previous) || previous === "ALL" ? previous : "ALL";
-}
-
-function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
-
-function load() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return false;
-    state = JSON.parse(raw);
-    if (!Array.isArray(state.usedCards)) state.usedCards = [];
-    if (!Number.isInteger(state.mixedCursor)) state.mixedCursor = 0;
-    if (!state.pendingCard || typeof state.pendingCard !== "object") state.pendingCard = null;
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-function log(msg) {
-  const el = byId("log");
-  const div = document.createElement("div");
-  div.className = "logItem";
-  div.innerHTML = msg;
-  el.prepend(div);
-}
-
-function buildBoard() {
-  const board = byId("board");
-  board.innerHTML = "";
-  for (const s of SQUARES) {
-    const d = document.createElement("div");
-    d.className = "sq " + (s.kind || "");
-    if (s.kind === "start") d.classList.add("start");
-    d.innerHTML = `
-      <div class="n">#${s.i}</div>
-      <div class="tag">${s.label}</div>
-      <div class="tokens" id="tokens-${s.i}"></div>
-    `;
-    board.appendChild(d);
-  }
-}
-
-function renderTokens() {
-  for (let i=0;i<SQUARES.length;i++) {
-    const wrap = byId(`tokens-${i}`);
-    if (wrap) wrap.innerHTML = "";
-  }
-  state.players.forEach((p) => {
-    const wrap = byId(`tokens-${p.pos}`);
-    if (!wrap) return;
-    const t = document.createElement("div");
-    t.className = "token";
-    t.style.background = p.color;
-    t.textContent = p.short;
-    t.title = `${p.name} (πόντοι: ${p.score})`;
-    wrap.appendChild(t);
-  });
-}
-
-function renderPlayers() {
-  const box = byId("players");
-  box.innerHTML = "";
-  state.players.forEach((p, idx) => {
-    const div = document.createElement("div");
-    div.className = "player" + (idx === state.turn ? " active" : "");
-    div.innerHTML = `
-      <div class="avatar" style="background:${p.color}">${p.short}</div>
-      <div>
-        <div class="name">${p.name}</div>
-        <div class="era">${p.era}</div>
-      </div>
-      <div class="score">
-        <div><b>${p.score}</b> πόντοι</div>
-        <div class="muted">θέση #${p.pos}</div>
-      </div>
-    `;
-    box.appendChild(div);
-  });
-}
-
-function getExplicitFiltersPool() {
-  let pool = CARDS.slice();
-  const chapterFilterRaw = byId("chapterFilter").value;
-  const typeFilter = byId("typeFilter").value;
-
-  if (chapterFilterRaw !== "ALL") {
-    const chapterFilter = normalizePrefix(chapterFilterRaw);
-    pool = pool.filter(c => c.prefix === chapterFilter);
-  }
-  if (typeFilter !== "ALL") {
-    pool = pool.filter(c => c.type === typeFilter);
-  }
-  return pool;
-}
-
-function getCounterPool() {
-  const chapterFilterRaw = byId("chapterFilter").value;
-  const typeFilter = byId("typeFilter").value;
-  if (chapterFilterRaw !== "ALL" || typeFilter !== "ALL") {
-    return getExplicitFiltersPool();
-  }
-  return CARDS;
-}
-
-function getAvailableChaptersForCurrentType() {
-  let pool = CARDS.slice();
-  const typeFilter = byId("typeFilter").value;
-  if (typeFilter !== "ALL") {
-    pool = pool.filter(c => c.type === typeFilter);
-  }
-  const seen = new Set(pool.map(c => normalizePrefix(c.prefix)).filter(Boolean));
-  return CANONICAL_CHAPTER_ORDER.filter(ch => seen.has(ch));
-}
-
-function pickFromPool(pool) {
-  if (!pool.length) return null;
-  const used = new Set(state.usedCards || []);
-  const unused = pool.filter(c => !used.has(c.code));
-  const chosenPool = unused.length ? unused : pool;
-  const chosen = chosenPool[Math.floor(Math.random() * chosenPool.length)];
-  if (!chosen) return null;
-
-  state.usedCards = state.usedCards || [];
-  if (!state.usedCards.includes(chosen.code)) {
-    state.usedCards.push(chosen.code);
-    const maxUsed = Math.max(CARDS.length, 200);
-    if (state.usedCards.length > maxUsed) {
-      state.usedCards = state.usedCards.slice(-maxUsed);
-    }
-  }
-  save();
-  return chosen;
-}
-
-function pickBalancedMixedCard() {
-  const chapterFilterRaw = byId("chapterFilter").value;
-  if (chapterFilterRaw !== "ALL") return null;
-
-  let pool = CARDS.slice();
-  const typeFilter = byId("typeFilter").value;
-  if (typeFilter !== "ALL") {
-    pool = pool.filter(c => c.type === typeFilter);
-  }
-  const chapters = getAvailableChaptersForCurrentType();
-  if (!chapters.length) return pickFromPool(pool);
-
-  const start = Number.isInteger(state.mixedCursor) ? state.mixedCursor : 0;
-  for (let step = 0; step < chapters.length; step++) {
-    const idx = (start + step) % chapters.length;
-    const chapter = chapters[idx];
-    const chapterPool = pool.filter(c => normalizePrefix(c.prefix) === chapter);
-    if (chapterPool.length) {
-      state.mixedCursor = (idx + 1) % chapters.length;
-      return pickFromPool(chapterPool);
-    }
-  }
-  return pickFromPool(pool);
-}
-
-function getPickPool(squareChapter) {
-  let pool = CARDS.slice();
-  const chapterFilterRaw = byId("chapterFilter").value;
-  const typeFilter = byId("typeFilter").value;
-  const mode = byId("mode").value;
-
-  if (chapterFilterRaw !== "ALL") {
-    const chapterFilter = normalizePrefix(chapterFilterRaw);
-    pool = pool.filter(c => c.prefix === chapterFilter);
-  } else if (mode === "bySquare" && squareChapter) {
-    pool = pool.filter(c => c.prefix === normalizePrefix(squareChapter));
-  }
-
-  if (typeFilter !== "ALL") {
-    pool = pool.filter(c => c.type === typeFilter);
-  }
-
-  return pool;
-}
-
-function setTurnUI() {
-  const p = state.players[state.turn];
-  const counterPool = getCounterPool();
-  const usedSet = new Set(state.usedCards || []);
-  const usedCount = counterPool.filter(card => usedSet.has(card.code)).length;
-  const pendingUnresolved = !!(state.pendingCard && !state.pendingCard.resolved);
-
-  byId("turnPill").textContent = p ? `Σειρά: ${p.name}` : "Σειρά: —";
-  byId("dieValue").textContent = state.die ?? "—";
-  byId("usedCount").textContent = String(usedCount);
-  byId("totalCount").textContent = String(counterPool.length || 0);
-
-  byId("roll").disabled = !p || state.rolled || !CARDS.length || !counterPool.length;
-  byId("endTurn").disabled = !p || !state.rolled || pendingUnresolved;
-  renderPlayers();
-}
-
-function newGame() {
-  const count = parseInt(byId("playersCount").value, 10);
-  const shortMap = {
-    "Βενιζέλος":"Β","Μπίσμαρκ":"Μπ","Ουίλσον":"Ο","Ρούζβελτ":"Ρ","Μουσολίνι":"Μ","Γκορμπατσόφ":"Γ"
-  };
-  state.players = FIGURES.slice(0, count).map((f) => {
-    const last = f.name.split(" ").slice(-1)[0];
-    const short = (shortMap[last] || last.substring(0,2)).substring(0,2);
-    return { id:f.id, name:f.name, era:f.era, color:f.color, short, pos:0, score:0 };
-  });
-  state.turn = 0;
-  state.die = null;
-  state.rolled = false;
-  state.usedCards = [];
-  state.mixedCursor = 0;
-  state.pendingCard = null;
-  activeCardSession = null;
-  save();
-  renderTokens();
-  renderPlayers();
-  setTurnUI();
-  log(`<span class="muted">Νέο παιχνίδι:</span> ${count} παίκτες.`);
-}
-
-function resetPositions() {
-  state.players.forEach(p => { p.pos = 0; p.score = 0; });
-  state.turn = 0;
-  state.die = null;
-  state.rolled = false;
-  state.usedCards = [];
-  state.mixedCursor = 0;
-  state.pendingCard = null;
-  activeCardSession = null;
-  save();
-  renderTokens();
-  renderPlayers();
-  setTurnUI();
-  log(`<span class="muted">Reset:</span> όλοι στο START (πόντοι 0).`);
-}
-
-function endTurn() {
-  if (!state.players.length) return;
-  if (state.pendingCard && !state.pendingCard.resolved) return;
-
-  state.pendingCard = null;
-  activeCardSession = null;
-  if (byId("cardDialog").open) byId("cardDialog").close();
-
-  state.turn = (state.turn + 1) % state.players.length;
-  state.rolled = false;
-  state.die = null;
-  save();
-  setTurnUI();
-}
-
-function pickCard(squareChapter) {
-  const chapterFilterRaw = byId("chapterFilter").value;
-  const mode = byId("mode").value;
-  if (chapterFilterRaw === "ALL" && mode === "bySquare" && !squareChapter) {
-    return pickBalancedMixedCard();
-  }
-  const pool = getPickPool(squareChapter);
-  return pickFromPool(pool);
-}
-
-function findCardByCode(code) {
-  return CARDS.find(card => card.code === code) || null;
-}
-
-function setCardImage(prefix) {
-  const img = byId("cardImg");
-  if (!img) return;
-
-  const primary = CHAPTER_IMG[prefix] || "";
-
-  img.alt = CHAPTER_LABEL[prefix] ? `Εικόνα ${CHAPTER_LABEL[prefix]}` : "Εικόνα κεφαλαίου";
-  img.onerror = null;
-
-  if (!primary) {
-    img.removeAttribute("src");
-    return;
-  }
-  img.onerror = () => {
-    img.onerror = null;
-    img.removeAttribute("src");
-  };
-
-  img.src = encodeURI(primary);
-}
-
-function renderPendingCard(card) {
-  const dlg = byId("cardDialog");
-  const prefix = normalizePrefix(card.prefix);
-  const reviewMode = !!state.pendingCard?.reviewMode;
-  const answerShown = !!state.pendingCard?.answerShown || !!state.pendingCard?.resolved;
-  const resolved = !!state.pendingCard?.resolved;
-
-  activeCardSession = { code: card.code, scored: resolved };
-
-  setCardImage(prefix);
-  byId("badgeText").textContent = reviewMode
-    ? `Μικτή επανάληψη · ${card.type} · ${CHAPTER_LABEL[prefix] || prefix}`
-    : `${card.type} · ${CHAPTER_LABEL[prefix] || prefix}`;
-  byId("badgeDot").style.background = CHAPTER_COLOR[prefix] || "#0ea5e9";
-  byId("cardPage").textContent = card.page || "—";
-
-  byId("cardTitle").textContent = card.code;
-  byId("cardMeta").textContent = reviewMode
-    ? `Μικτή επανάληψη → ${CHAPTER_LABEL[prefix] || prefix} · σελ. ${card.page} · ${card.type}`
-    : `${CHAPTER_LABEL[prefix] || prefix} · σελ. ${card.page} · ${state.pendingCard?.squareKind || "Κάρτα"}`;
-  byId("cardQ").textContent = card.q;
-  byId("cardAText").textContent = card.a;
-
-  const aWrap = byId("cardA");
-  aWrap.classList.toggle("show", answerShown);
-
-  byId("showAnswer").disabled = answerShown || resolved;
-  byId("showAnswer").textContent = resolved
-    ? "Η κάρτα βαθμολογήθηκε"
-    : (answerShown ? "Η απάντηση εμφανίστηκε" : "Δείξε απάντηση");
-  byId("markCorrect").disabled = !(answerShown && !resolved);
-  byId("markWrong").disabled = !(answerShown && !resolved);
-  byId("closeCard").disabled = !resolved;
-
-  if (!dlg.open) dlg.showModal();
-}
-
-function reopenPendingCardIfNeeded() {
-  if (!state.pendingCard || !state.pendingCard.code || state.pendingCard.resolved) return;
-  const card = findCardByCode(state.pendingCard.code);
-  if (!card) {
-    state.pendingCard = null;
-    save();
-    return;
-  }
-  renderPendingCard(card);
-}
-
-function beginPendingCard(card, chapter, squareKind) {
-  state.pendingCard = {
-    code: card.code,
-    chapter: chapter || null,
-    squareKind,
-    reviewMode: !chapter,
-    answerShown: false,
-    resolved: false
-  };
-  save();
-  renderPendingCard(card);
-  setTurnUI();
-}
-
-function openCard(chapter, squareKind) {
-  const card = pickCard(chapter);
-  if (!card) {
-    const typeLabel = byId("typeFilter").value === "ALL" ? "όλων των τύπων" : byId("typeFilter").value;
-    const chapterLabel = byId("chapterFilter").value === "ALL"
-      ? (chapter ? (CHAPTER_LABEL[normalizePrefix(chapter)] || normalizePrefix(chapter)) : "μικτή επανάληψη")
-      : (CHAPTER_LABEL[normalizePrefix(byId("chapterFilter").value)] || normalizePrefix(byId("chapterFilter").value));
-    log(`<span class="muted">Δεν βρέθηκαν κάρτες:</span> ${chapterLabel} · ${typeLabel}.`);
-    state.pendingCard = null;
-    save();
-    setTurnUI();
-    return;
-  }
-
-  beginPendingCard(card, chapter, squareKind);
-}
-
-function enableMarking() {
-  if (!state.pendingCard || state.pendingCard.resolved) return;
-  byId("markCorrect").disabled = false;
-  byId("markWrong").disabled = false;
-}
-
-function applyResult(isCorrect) {
-  const p = state.players[state.turn];
-  if (!p || !state.pendingCard || state.pendingCard.resolved) return;
-
-  if (isCorrect) {
-    p.score += 1;
-    log(`<b>${p.name}</b>: <span style="color:var(--good); font-weight:900;">Σωστό</span> (+1).`);
-  } else {
-    p.score = Math.max(0, p.score - 1);
-    log(`<b>${p.name}</b>: <span style="color:var(--bad); font-weight:900;">Λάθος</span> (-1).`);
-  }
-
-  state.pendingCard.resolved = true;
-  if (activeCardSession) activeCardSession.scored = true;
-
-  save();
-  renderPlayers();
-  setTurnUI();
-
-  const card = findCardByCode(state.pendingCard.code);
-  if (card) renderPendingCard(card);
-}
-
-function closeCardView() {
-  if (state.pendingCard && !state.pendingCard.resolved) {
-    log(`<span class="muted">Η κάρτα παραμένει ανοιχτή:</span> πρέπει πρώτα να εμφανιστεί η απάντηση και να καταχωριστεί «Σωστό» ή «Λάθος».`);
-    return;
-  }
-  activeCardSession = null;
-  if (byId("cardDialog").open) byId("cardDialog").close();
-}
-
-function rollDie() {
-  if (!state.players.length) return;
-  const die = Math.floor(Math.random()*6) + 1;
-  state.die = die;
-  state.rolled = true;
-
-  const p = state.players[state.turn];
-  const from = p.pos;
-  p.pos = (p.pos + die) % SQUARES.length;
-
-  save();
-  renderTokens();
-  setTurnUI();
-
-  const sq = SQUARES[p.pos];
-  const sqLabel = sq.chapter ? (CHAPTER_LABEL[sq.chapter] || sq.chapter) : "Μικτή επανάληψη";
-  log(`<b>${p.name}</b> έριξε <b>${die}</b> και πήγε από #${from} → #${p.pos} (${sqLabel}).`);
-
-  if (sq.kind === "question") openCard(sq.chapter, sq.chapter ? "Ερώτηση" : "Μικτή επανάληψη");
-  if (sq.kind === "event") openCard(sq.chapter, sq.chapter ? "Γεγονός" : "Μικτή επανάληψη");
-}
-
-byId("showAnswer").addEventListener("click", () => {
-  if (!state.pendingCard || state.pendingCard.resolved) return;
-  state.pendingCard.answerShown = true;
-  save();
-  byId("cardA").classList.add("show");
-  byId("showAnswer").disabled = true;
-  byId("showAnswer").textContent = "Η απάντηση εμφανίστηκε";
-  enableMarking();
-  setTurnUI();
-});
-byId("cardDialog").addEventListener("cancel", (event) => {
-  if (state.pendingCard && !state.pendingCard.resolved) {
-    event.preventDefault();
-  }
-});
-byId("closeCard").addEventListener("click", closeCardView);
-byId("markCorrect").addEventListener("click", () => applyResult(true));
-byId("markWrong").addEventListener("click", () => applyResult(false));
-
-byId("newGame").addEventListener("click", newGame);
-byId("resetPos").addEventListener("click", resetPositions);
-byId("roll").addEventListener("click", rollDie);
-byId("endTurn").addEventListener("click", endTurn);
-byId("chapterFilter").addEventListener("change", setTurnUI);
-byId("typeFilter").addEventListener("change", setTurnUI);
-byId("mode").addEventListener("change", setTurnUI);
-
-(async function init() {
-  buildBoard();
-  load();
-  try {
-    const res = await fetch("./cards.json", { cache: "no-store" });
-    const raw = await res.json();
-    CARDS = Array.isArray(raw) ? raw.map(normalizeCard).filter(c => c.code && c.q && c.a) : [];
-  } catch (e) {
-    CARDS = [];
-    log(`<span class="muted">Σφάλμα:</span> δεν φόρτωσαν οι κάρτες. Βεβαιώσου ότι υπάρχει το αρχείο <b>cards.json</b>.`);
-  }
-
-  populateChapterFilter();
-
-  if (!state.players || !state.players.length) {
-    newGame();
-  }
-  renderTokens();
-  renderPlayers();
-  setTurnUI();
-  reopenPendingCardIfNeeded();
-})();
-</script>
+<script src="app.js"></script>
 
 <details class="app-citation"><summary>Σχετικά με την εφαρμογή · Παραπομπή</summary>
-  <p>Ιωάννης Κ. Τζωρτζακάκης · Έκδοση 6</p>
+  <p>Ιωάννης Κ. Τζωρτζακάκης · Istoria Boardgame</p>
   <p>Επανάληψη της νεότερης και σύγχρονης ιστορίας μέσα από κάρτες γνώσεων και συνεργατικό παιχνίδι.</p>
-  <p>Τζωρτζακάκης, Ι. Κ. (2026). <cite>Istoria Board Game</cite> (έκδοση 6) [Λογισμικό].</p>
-  <p><a href="https://github.com/itzortzak/istoria-boardgame/releases">Αρχείο εκδόσεων</a> · <a href="https://doi.org/10.5281/zenodo.19629696">Προηγούμενη αρχειοθετημένη έκδοση</a> · <a href="https://github.com/itzortzak/istoria-boardgame/blob/v3.0.1/instructions.html">Οδηγίες και τράπεζα καρτών.</a></p>
+  <p>Τζωρτζακάκης, Ι. Κ. (2026). <cite>Istoria Board Game</cite> (v3.1.0) [Λογισμικό]. Για την ακριβή έκδοση συμβουλευτείτε το αρχείο εκδόσεων.</p>
+  <p><a href="https://github.com/itzortzak/istoria-boardgame/releases">Αρχείο εκδόσεων</a> · <a href="https://doi.org/10.5281/zenodo.19629696">Προηγούμενη αρχειοθετημένη έκδοση</a> · <a href="instructions.html">Οδηγίες και τράπεζα καρτών.</a></p>
 </details>
 </body>
 </html>
