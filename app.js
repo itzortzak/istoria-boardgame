@@ -38,7 +38,7 @@ let state = {
   usedCards: [],
   mixedCursor: 0,
   pendingCard: null,
-  cycleUsed: [], format: "board", roundLimit: 0, timerSeconds: 0, completedTurns: 0, finished: false
+  attempts: [], cycleUsed: [], format: "board", roundLimit: 0, timerSeconds: 0, completedTurns: 0, finished: false
 };
 let activeCardSession = null;
 let ready = false;
@@ -46,6 +46,8 @@ let storageWarning = false;
 let timerHandle = null;
 let classroomView = false;
 let largeText = false;
+let reviewQueue = [], reviewIndex = 0;
+let reportScope = "ALL";
 
 function byId(id) { return document.getElementById(id); }
 
@@ -172,6 +174,7 @@ function load() {
       mixedCursor: Number.isSafeInteger(saved.mixedCursor) && saved.mixedCursor >= 0 ? saved.mixedCursor % CANONICAL_CHAPTER_ORDER.length : 0,
       pendingCard,
       settings: saved.settings,
+      attempts: Array.isArray(saved.attempts) ? saved.attempts.filter(a=>a && players.some(p=>p.id===a.playerId) && typeof a.code==="string" && typeof a.correct==="boolean").map(a=>({playerId:a.playerId,code:a.code,correct:a.correct})) : [],
       cycleUsed: Array.isArray(saved.cycleUsed) ? [...new Set(saved.cycleUsed.filter(code => typeof code === "string"))] : (Array.isArray(saved.usedCards) ? saved.usedCards.filter(code => typeof code === "string") : []),
       format: saved.format === "quiz" ? "quiz" : "board",
       roundLimit: [0,3,5,10].includes(saved.roundLimit) ? saved.roundLimit : 0,
@@ -447,6 +450,87 @@ function renderGameFormat() {
   } else byId("ranking").textContent="";
 }
 
+function summarizeAttempts(attempts) {
+  const total=attempts.length, correct=attempts.filter(a=>a.correct).length;
+  return {total,correct,wrong:total-correct,percent:total?Math.round(correct/total*100):null};
+}
+function scopedAttempts(scope=reportScope) {
+  return state.attempts.filter(a=>scope==="ALL"||a.playerId===scope);
+}
+function reportData(scope=reportScope) {
+  const attempts=scopedAttempts(scope);
+  const rows=(groups,key)=>groups.map(([id,label])=>({label,...summarizeAttempts(attempts.filter(a=>key(a)===id))}));
+  return {summary:summarizeAttempts(attempts), players:rows(state.players.filter(p=>scope==="ALL"||p.id===scope).map(p=>[p.id,playerName(p)]),a=>a.playerId), chapters:rows(CANONICAL_CHAPTER_ORDER.map(ch=>[ch,CHAPTER_LABEL[ch]]),a=>findCardByCode(a.code)?.prefix), types:rows([...new Set(CARDS.map(c=>c.type))].map(t=>[t,t]),a=>findCardByCode(a.code)?.type)};
+}
+function outstandingMistakes(scope=reportScope) {
+  const last=new Map();
+  for(const a of scopedAttempts(scope)) last.set(a.playerId+"|"+a.code,a);
+  const codes=new Set([...last.values()].filter(a=>!a.correct).map(a=>a.code));
+  return [...codes].map(findCardByCode).filter(Boolean);
+}
+function reportTable(title,rows) {
+  return '<table class="statsTable"><caption>'+escapeHTML(title)+'</caption><thead><tr><th scope="col">Κατηγορία</th><th scope="col">Σύνολο</th><th scope="col">Σωστά</th><th scope="col">Λάθη</th><th scope="col">Επιτυχία</th></tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+escapeHTML(r.label)+'</th><td>'+r.total+'</td><td>'+r.correct+'</td><td>'+r.wrong+'</td><td>'+(r.percent===null?'—':r.percent+'%')+'</td></tr>').join('')+'</tbody></table>';
+}
+function renderStats() {
+  const select=byId("statsPlayer");
+  if(reportScope!=="ALL"&&!state.players.some(p=>p.id===reportScope)) reportScope="ALL";
+  select.innerHTML="";
+  for(const [id,label] of [["ALL","Όλες οι ομάδες"],...state.players.map(p=>[p.id,playerName(p)])]){
+    const option=document.createElement("option");option.value=id;option.textContent=label;select.appendChild(option);
+  }
+  select.value=reportScope;
+  const data=reportData(), s=data.summary;
+  byId("statsSummary").textContent=s.total?`${s.correct} σωστές / ${s.total} απαντήσεις · ${s.percent}% επιτυχία`:"Δεν έχουν καταγραφεί απαντήσεις.";
+  byId("statsTables").innerHTML=reportTable("Ανά παίκτη ή ομάδα",data.players)+reportTable("Ανά κεφάλαιο",data.chapters)+reportTable("Ανά τύπο ερώτησης",data.types);
+  const candidates=data.chapters.filter(r=>r.total>=3&&r.wrong>0).sort((a,b)=>a.percent-b.percent||b.total-a.total);
+  byId("statsFocus").textContent=candidates.length?`Προτεραιότητα επανάληψης: ${candidates[0].label} (${candidates[0].correct}/${candidates[0].total} σωστές). Ενδεικτική πρόταση βάσει του τρέχοντος δείγματος.`:"Για πρόταση επανάληψης ανά κεφάλαιο χρειάζονται τουλάχιστον 3 απαντήσεις και ένα λάθος στο κεφάλαιο.";
+  const mistakes=outstandingMistakes();
+  byId("mistakesCount").textContent=mistakes.length+" διαφορετικές κάρτες με τελευταία λανθασμένη απάντηση για τουλάχιστον μία επιλεγμένη ομάδα.";
+  byId("mistakesList").innerHTML=mistakes.map(card=>'<div class="mistakeItem"><b>'+escapeHTML(CHAPTER_LABEL[card.prefix]||card.prefix)+' · '+escapeHTML(card.code)+' · σελ. '+card.page+'</b><br>'+escapeHTML(card.q)+'</div>').join("");
+  byId("reviewMistakes").disabled=!mistakes.length || !!state.pendingCard&&!state.pendingCard.resolved;
+  byId("exportStats").disabled=!s.total;
+  byId("printStats").disabled=!s.total;
+}
+function csvCell(value) {
+  let s=String(value??"");
+  if(/^[\s\u0000-\u001f]*[=+@-]/.test(s)) s="'"+s;
+  return '"'+s.replace(/"/g,'""')+'"';
+}
+function makeStatsCSV(scope=reportScope) {
+  const data=reportData(scope);
+  const rows=[["Κατηγορία","Ονομασία","Απαντήσεις","Σωστά","Λάθη","Ποσοστό επιτυχίας"]];
+  for(const [kind,values] of [["Σύνολο",[{label:scope==="ALL"?"Όλες οι ομάδες":playerName(state.players.find(p=>p.id===scope)),...data.summary}]],["Ομάδα",data.players],["Κεφάλαιο",data.chapters],["Τύπος",data.types]]) {
+    for(const r of values) rows.push([kind,r.label,r.total,r.correct,r.wrong,r.percent===null?"":r.percent+"%"]);
+  }
+  return "\uFEFF"+rows.map(row=>row.map(csvCell).join(";")).join("\r\n");
+}
+function exportStats() {
+  if(!scopedAttempts().length) return;
+  const url=URL.createObjectURL(new Blob([makeStatsCSV()],{type:"text/csv;charset=utf-8"}));
+  const link=document.createElement("a");link.href=url;link.download="istoria-results.csv";
+  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function renderReview() {
+  const card=reviewQueue[reviewIndex];
+  if(!card){byId("reviewDialog").close();return;}
+  byId("reviewProgress").textContent=`${reviewIndex+1} / ${reviewQueue.length} · ${CHAPTER_LABEL[card.prefix]} · σελ. ${card.page}`;
+  byId("reviewQuestion").textContent=card.q;
+  byId("reviewAnswer").textContent=card.a;
+  byId("reviewAnswerBox").classList.toggle("show",false);
+  byId("revealReview").disabled=false;
+  byId("nextReview").disabled=true;
+  byId("nextReview").textContent=reviewIndex===reviewQueue.length-1?"Ολοκλήρωση":"Επόμενη κάρτα";
+}
+function startReview() {
+  if(state.pendingCard&&!state.pendingCard.resolved || byId("cardDialog").open) return;
+  reviewQueue=outstandingMistakes();reviewIndex=0;
+  if(!reviewQueue.length)return;
+  renderReview();byId("reviewDialog").showModal();
+}
+function revealReview() {
+  byId("reviewAnswerBox").classList.toggle("show",true);
+  byId("revealReview").disabled=true;byId("nextReview").disabled=false;
+}
 function setTurnUI() {
   const p = state.players[state.turn];
   const counterPool = getCounterPool();
@@ -469,6 +553,7 @@ function setTurnUI() {
   byId("turnHint").textContent = !ready ? "Περιμένετε τη φόρτωση της τράπεζας καρτών." : state.finished ? "Δείτε την τελική κατάταξη." : !counterPool.length ? "Δεν υπάρχουν κάρτες για τα επιλεγμένα φίλτρα." : pendingUnresolved ? "Απαντήστε στην κάρτα και καταχωρίστε το αποτέλεσμα." : state.rolled ? "Πατήστε «Τέλος σειράς» για τον επόμενο παίκτη." : state.format === "quiz" ? "Πατήστε «Επόμενη ερώτηση»." : "Ρίξτε το ζάρι για να ξεκινήσει η σειρά.";
   renderTokens();
   renderPlayers();
+  renderStats();
 }
 
 function newGame(ask = true) {
@@ -487,6 +572,8 @@ function newGame(ask = true) {
   state.die = null;
   state.rolled = false;
   state.usedCards = [];
+  state.attempts = [];
+  reportScope = "ALL";
   state.cycleUsed = [];
   state.completedTurns = 0;
   state.finished = false;
@@ -502,7 +589,7 @@ function newGame(ask = true) {
 }
 
 function resetPositions() {
-  if (!ready || !state.players.length || !confirm("Μηδενισμός θέσεων και βαθμολογίας;")) return;
+  if (!ready || !state.players.length || !confirm("Μηδενισμός θέσεων, βαθμολογίας και στατιστικών;")) return;
   if (byId("cardDialog").open) byId("cardDialog").close();
   byId("log").textContent = "";
   state.players.forEach(p => { p.pos = 0; p.score = 0; });
@@ -510,6 +597,8 @@ function resetPositions() {
   state.die = null;
   state.rolled = false;
   state.usedCards = [];
+  state.attempts = [];
+  reportScope = "ALL";
   state.cycleUsed = [];
   state.completedTurns = 0;
   state.finished = false;
@@ -675,6 +764,7 @@ function applyResult(isCorrect) {
     log(`<b>${escapeHTML(playerName(p))}</b>: <span style="color:var(--bad); font-weight:900;">Λάθος</span> (-1).`);
   }
 
+  state.attempts.push({playerId:p.id,code:state.pendingCard.code,correct:!!isCorrect});
   state.pendingCard.resolved = true;
   if (activeCardSession) activeCardSession.scored = true;
 
@@ -748,6 +838,13 @@ byId("fullscreen").addEventListener("click",toggleFullscreen);
 document.addEventListener("fullscreenchange",syncFullscreen);
 byId("applyTeams").addEventListener("click",applyTeams);
 byId("pauseTimer").addEventListener("click",toggleTimerPause);
+byId("statsPlayer").addEventListener("change",()=>{reportScope=byId("statsPlayer").value;renderStats();});
+byId("exportStats").addEventListener("click",exportStats);
+byId("printStats").addEventListener("click",()=>window.print());
+byId("reviewMistakes").addEventListener("click",startReview);
+byId("revealReview").addEventListener("click",revealReview);
+byId("nextReview").addEventListener("click",()=>{if(!byId("nextReview").disabled){reviewIndex++;renderReview();}});
+byId("closeReview").addEventListener("click",()=>byId("reviewDialog").close());
 byId("newGame").addEventListener("click", () => newGame());
 byId("resetPos").addEventListener("click", resetPositions);
 byId("roll").addEventListener("click", rollDie);
@@ -788,6 +885,7 @@ for (const id of ["chapterFilter", "typeFilter", "mode", ...CANONICAL_CHAPTER_OR
   const knownCodes = new Set(CARDS.map(card => card.code));
   state.usedCards = state.usedCards.filter(code => knownCodes.has(code));
   state.cycleUsed = state.cycleUsed.filter(code => knownCodes.has(code));
+  state.attempts = state.attempts.filter(a=>knownCodes.has(a.code));
   if (!state.players.length) {
     newGame(false);
   } else {
