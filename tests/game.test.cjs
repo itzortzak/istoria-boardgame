@@ -31,7 +31,7 @@ test('bank schema and external script',()=>{
   assert.equal(cards.length,950);
   assert.equal(new Set(cards.map(c=>c.code)).size,cards.length);
   assert.equal(new Set(ids).size,ids.length);
-  assert.match(html,/<script src="app.js"><\/script>/);
+  assert.match(html,/<script src="app\.js(?:\?v=3\.2\.0)?"><\/script>/);
   for(const c of cards) {assert.ok(c.code&&c.q.trim()&&c.a.trim());assert.ok(Number.isInteger(c.page)&&c.page>0)}
 });
 test('turn, answer reveal, scoring and reload',async()=>{
