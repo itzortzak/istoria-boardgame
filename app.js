@@ -498,7 +498,7 @@ function renderStats() {
   byId("statsFocus").textContent=candidates.length?`Προτεραιότητα επανάληψης: ${candidates[0].label} (${candidates[0].correct}/${candidates[0].total} σωστές). Ενδεικτική πρόταση βάσει του τρέχοντος δείγματος.`:"Για πρόταση επανάληψης ανά κεφάλαιο χρειάζονται τουλάχιστον 3 απαντήσεις και ένα λάθος στο κεφάλαιο.";
   const mistakes=outstandingMistakes();
   byId("mistakesCount").textContent=mistakes.length+" διαφορετικές κάρτες με τελευταία λανθασμένη απάντηση για τουλάχιστον μία επιλεγμένη ομάδα.";
-  byId("mistakesList").innerHTML=mistakes.map(card=>'<div class="mistakeItem"><b>'+escapeHTML(CHAPTER_LABEL[card.prefix]||card.prefix)+' · '+escapeHTML(card.code)+' · σελ. '+card.page+'</b><br>'+escapeHTML(card.q)+'</div>').join("");
+  byId("mistakesList").innerHTML=mistakes.map(card=>'<div class="mistakeItem"><b>'+escapeHTML(CHAPTER_LABEL[card.prefix]||card.prefix)+' · '+escapeHTML(card.code)+' · '+escapeHTML(card.review_reference || '—')+'</b><br>'+escapeHTML(card.q)+'</div>').join("");
   byId("reviewMistakes").disabled=!mistakes.length || !!state.pendingCard&&!state.pendingCard.resolved;
   byId("exportStats").disabled=!s.total;
   byId("printStats").disabled=!s.total;
@@ -525,7 +525,7 @@ function exportStats() {
 function renderReview() {
   const card=reviewQueue[reviewIndex];
   if(!card){byId("reviewDialog").close();byId("reviewMistakes").focus();return;}
-  byId("reviewProgress").textContent=`${reviewIndex+1} / ${reviewQueue.length} · ${CHAPTER_LABEL[card.prefix]} · σελ. ${card.page}`;
+  byId("reviewProgress").textContent=`${reviewIndex+1} / ${reviewQueue.length} · ${CHAPTER_LABEL[card.prefix]} · ${card.review_reference || "—"}`;
   byId("reviewQuestion").textContent=card.q;
   byId("reviewAnswer").textContent=card.a;
   byId("reviewAnswerBox").classList.toggle("show",false);
@@ -692,12 +692,12 @@ function renderPendingCard(card) {
     ? `Μικτή επανάληψη · ${card.type} · ${CHAPTER_LABEL[prefix] || prefix}`
     : `${card.type} · ${CHAPTER_LABEL[prefix] || prefix}`;
   byId("badgeDot").style.background = CHAPTER_COLOR[prefix] || "#0ea5e9";
-  byId("cardPage").textContent = card.page || "—";
+  byId("cardPage").textContent = card.review_reference || "—";
 
   byId("cardTitle").textContent = card.code;
   byId("cardMeta").textContent = reviewMode
-    ? `Μικτή επανάληψη → ${CHAPTER_LABEL[prefix] || prefix} · σελ. ${card.page} · ${card.type}`
-    : `${CHAPTER_LABEL[prefix] || prefix} · σελ. ${card.page} · ${state.pendingCard?.squareKind || "Κάρτα"}`;
+    ? `Μικτή επανάληψη → ${CHAPTER_LABEL[prefix] || prefix} · ${card.review_reference || "—"} · ${card.type}`
+    : `${CHAPTER_LABEL[prefix] || prefix} · ${card.review_reference || "—"} · ${state.pendingCard?.squareKind || "Κάρτα"}`;
   byId("cardQ").textContent = card.q;
   byId("cardAText").textContent = card.a;
 
