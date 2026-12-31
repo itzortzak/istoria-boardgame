@@ -4,15 +4,15 @@ const fs=require('node:fs');
 const {createHash}=require('node:crypto');
 const bytes=fs.readFileSync('cards.json');
 const cards=JSON.parse(bytes.toString('utf8'));
-const baseline='d85a2bac2d8cdcc426af22c769502cb2b408d7d4';
+const baseline='7d67a8636ca4776f18ab0940c0c6c03fb85f6332';
 const chapters=['A','B','C','Δ','Ε','ΣΤ','Ζ'];
 const types=['Σωστό/Λάθος','Ορισμός','Πολλαπλής επιλογής (MCQ)'];
 const expected=[[232,6,31],[178,4,30],[225,4,33],[44,4,13],[45,5,10],[42,6,7],[20,5,6]];
 const normalize=s=>s.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('el');
 
-test('IEP bank is byte-for-byte identical to production v3.0.1',()=>{
+test('Reviewed bank matches the author-approved v3.2.0 baseline',()=>{
   const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
-  assert.equal(actual,baseline,'Protected cards.json has changed. Restore the original bank; do not update this baseline without explicit author approval.');
+  assert.equal(actual,baseline,'Protected cards.json has changed. Restore the reviewed bank; do not update this baseline without explicit author approval.');
 });
 test('all 950 cards have unique codes and normalized question texts',()=>{
   assert.equal(cards.length,950);
@@ -24,9 +24,16 @@ test('bank metadata, answer labels and MCQ structure remain intact',()=>{
     assert.ok(typeof c.q==='string'&&c.q.trim()&&typeof c.a==='string'&&c.a.trim(),c.code);
     assert.ok(chapters.includes(c.prefix)&&types.includes(c.type),c.code);
     assert.ok(Number.isInteger(c.page)&&c.page>0,c.code);
-    assert.ok(c.validation_status&&c.validated_on,c.code);
+    assert.ok(c.validation_status&&c.validated_on&&c.review_reference,c.code);
     if(c.type===types[0]) assert.match(c.a,/^(Σωστό|Λάθος)/,c.code);
-    if(c.type===types[2]) for(const l of ['α','β','γ','δ']) assert.match(c.q,new RegExp('^'+l+'[.)]','m'),c.code);
+    if(c.type===types[2]) {
+      for(const l of ['α','β','γ','δ']) assert.match(c.q,new RegExp('^'+l+'[.)]','m'),c.code);
+      const m=c.a.match(/^Σωστή απάντηση: ([αβγδ])\. (.+)$/);
+      assert.ok(m,c.code);
+      const opt=c.q.match(new RegExp('^'+m[1]+'\\. (.+)$','m'));
+      assert.ok(opt,c.code);
+      assert.equal(opt[1].replace(/\.$/,''),m[2].replace(/\.$/,''),c.code);
+    }
     const page=c.a.match(/\(σελ\.\s*(\d+)\)/);
     if(page)assert.equal(Number(page[1]),c.page,c.code);
   }
